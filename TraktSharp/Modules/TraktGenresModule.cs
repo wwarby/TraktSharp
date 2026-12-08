@@ -1,28 +1,22 @@
-﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using TraktSharp.Entities.Response.Genres;
-using TraktSharp.Enums;
-using TraktSharp.Request.Genres;
+using TraktSharp.Http;
+using TraktSharp.Models;
 
-namespace TraktSharp.Modules {
+namespace TraktSharp.Modules;
 
-	/// <summary>Provides API methods in the Genres namespace</summary>
-	public class TraktGenresModule : TraktModuleBase {
+/// <summary>Genres.</summary>
+public sealed class TraktGenresModule : TraktModule {
 
-		/// <summary>Default constructor for the module. Used internally by <see cref="TraktClient" />.</summary>
-		/// <param name="client">The owning instance of <see cref="TraktClient" /></param>
-		public TraktGenresModule(TraktClient client) : base(client) { }
+	internal TraktGenresModule(TraktClient client) : base(client) { }
 
-		/// <summary>Get a list of all genres, including names and slugs</summary>
-		/// <param name="genreType">The genre type</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktGenresListResponseItem>> GetGenresAsync(TraktGenreTypeOptions genreType) =>
-			await SendAsync(new TraktGenresListRequest(Client) {
-				Type = genreType
-			});
-
-	}
+	/// <summary>Gets all genres for movies or shows.</summary>
+	/// <param name="kind">Movies or shows.</param>
+	/// <param name="includeSubgenres">Include each genre's subgenres.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktGenre>> GetGenresAsync(TraktMediaKind kind, bool includeSubgenres = false, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktGenre>(TraktRequest.Get(None, "genres/{0}", kind).Extended(includeSubgenres ? TraktExtended.Subgenres : TraktExtended.None), cancellationToken);
 
 }

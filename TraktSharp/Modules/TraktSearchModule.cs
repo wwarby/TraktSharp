@@ -1,63 +1,95 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using TraktSharp.Entities;
-using TraktSharp.Enums;
-using TraktSharp.Request.Search;
-using TraktSharp.Structs;
+using TraktSharp.Http;
+using TraktSharp.Models;
 
-namespace TraktSharp.Modules {
+namespace TraktSharp.Modules;
 
-	/// <summary>Provides API methods in the Search namespace</summary>
-	public class TraktSearchModule : TraktModuleBase {
+/// <summary>Search by text or look items up by IMDb, TMDB, TVDB or Trakt ID.</summary>
+public sealed class TraktSearchModule : TraktModule {
 
-		/// <summary>Default constructor for the module. Used internally by <see cref="TraktClient" />.</summary>
-		/// <param name="client">The owning instance of <see cref="TraktClient" /></param>
-		public TraktSearchModule(TraktClient client) : base(client) { }
+	internal TraktSearchModule(TraktClient client) : base(client) { }
 
-		/// <summary>
-		///     Perform a text query that searches titles, descriptions, translated titles, aliases, and people. Items
-		///     searched include movies, shows, episodes, people, and lists. Results are ordered by the most relevant score.
-		/// </summary>
-		/// <param name="query">The search term (free text)</param>
-		/// <param name="queryType">Constrain the query to a specified type</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktSearchResult>> TextQueryAsync(string query, TraktSearchItemType queryType = TraktSearchItemType.Unspecified, TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktTextQueryRequest(Client) {
-				Query = query,
-				Type = queryType,
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Searches titles, names, descriptions and more. Results are sorted by relevance.</summary>
+	/// <param name="query">The text to search for.</param>
+	/// <param name="types">What to search. Combine flags, for example <c>TraktSearchType.Movie | TraktSearchType.Show</c>.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktSearchResult>> SearchAsync(string query, TraktSearchType types = TraktSearchType.Movie | TraktSearchType.Show, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktSearchResult>(TraktRequest.Get(Optional, "search/{0}", RequireTypes(types)).Param("query", RequireQuery(query)).Extended(extended).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Lookup an item by using a trakt ID or other external ID. This is helpful to get an items info including the
-		///     trakt ID.
-		/// </summary>
-		/// <param name="id">The ID to search for</param>
-		/// <param name="idType">The type of ID to search for</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktSearchResult>> IdLookupAsync(string id, TraktIdLookupType idType, TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktIdLookupRequest(Client) {
-				IdType = idType,
-				Id = id,
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Finds movies or shows whose title exactly matches the query.</summary>
+	/// <param name="query">The exact title.</param>
+	/// <param name="types">Movies, shows or both.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktSearchResult>> SearchExactAsync(string query, TraktSearchType types = TraktSearchType.Movie | TraktSearchType.Show, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) {
+		if ((types & ~(TraktSearchType.Movie | TraktSearchType.Show)) != 0) {
+			throw new ArgumentException("Exact search supports only movies and shows.", nameof(types));
+		}
 
+		return Http.SendPagedAsync<TraktSearchResult>(TraktRequest.Get(Optional, "search/{0}/exact", RequireTypes(types)).Param("query", RequireQuery(query)).Extended(extended).Page(page, limit), cancellationToken);
 	}
+
+	/// <summary>Looks up items by an ID. One ID can match several kinds of item, so narrow it with <paramref name="types" />.</summary>
+	/// <param name="idType">The kind of ID.</param>
+	/// <param name="id">The ID.</param>
+	/// <param name="types">Only return these kinds of item. All kinds when <see cref="TraktSearchType.None" />.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktSearchResult>> LookupAsync(TraktIdType idType, string id, TraktSearchType types = TraktSearchType.None, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) {
+		if (string.IsNullOrWhiteSpace(id)) {
+			throw new ArgumentException("An ID is required.", nameof(id));
+		}
+
+		var request = TraktRequest.Get(Optional, "search/{0}/{1}", idType, id).Extended(extended).Page(page, limit);
+		if (types != TraktSearchType.None) {
+			request.Param("type", (TraktSearchType?)types);
+		}
+
+		return Http.SendPagedAsync<TraktSearchResult>(request, cancellationToken);
+	}
+
+	/// <summary>Gets the movies, shows or people that people on Trakt are searching for right now.</summary>
+	/// <param name="types">Any combination of movies, shows and people.</param>
+	/// <param name="query">Only items matching this text.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktSearchTrend>> GetTrendingSearchesAsync(TraktSearchType types = TraktSearchType.Movie | TraktSearchType.Show | TraktSearchType.Person, string? query = null, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) {
+		var parts = new List<string>();
+		if (types.HasFlag(TraktSearchType.Movie)) {
+			parts.Add("movies");
+		}
+
+		if (types.HasFlag(TraktSearchType.Show)) {
+			parts.Add("shows");
+		}
+
+		if (types.HasFlag(TraktSearchType.Person)) {
+			parts.Add("people");
+		}
+
+		if (parts.Count == 0 || (types & ~(TraktSearchType.Movie | TraktSearchType.Show | TraktSearchType.Person)) != 0) {
+			throw new ArgumentException("Trending searches support movies, shows and people.", nameof(types));
+		}
+
+		return Http.SendPagedAsync<TraktSearchTrend>(TraktRequest.Get(Optional, "search/recent_by_id/global/{0}", string.Join(",", parts)).Param("query", query).Extended(extended).Page(page, limit), cancellationToken);
+	}
+
+	private static TraktSearchType RequireTypes(TraktSearchType types) =>
+		types == TraktSearchType.None ? throw new ArgumentException("Choose at least one type to search.", nameof(types)) : types;
+
+	private static string RequireQuery(string query) =>
+		string.IsNullOrWhiteSpace(query) ? throw new ArgumentException("A search query is required.", nameof(query)) : query;
 
 }

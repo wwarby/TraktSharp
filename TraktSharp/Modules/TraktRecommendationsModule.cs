@@ -1,56 +1,63 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using TraktSharp.Entities;
-using TraktSharp.Enums;
-using TraktSharp.Request.Recommendations;
+using TraktSharp.Http;
+using TraktSharp.Models;
 
-namespace TraktSharp.Modules {
+namespace TraktSharp.Modules;
 
-	/// <summary>Provides API methods in the Recommendations namespace</summary>
-	public class TraktRecommendationsModule : TraktModuleBase {
+/// <summary>Personal recommendations for the signed-in user. All methods require OAuth.</summary>
+public sealed class TraktRecommendationsModule : TraktModule {
 
-		/// <summary>Default constructor for the module. Used internally by <see cref="TraktClient" />.</summary>
-		/// <param name="client">The owning instance of <see cref="TraktClient" /></param>
-		public TraktRecommendationsModule(TraktClient client) : base(client) { }
+	internal TraktRecommendationsModule(TraktClient client) : base(client) { }
 
-		/// <summary>Personalized movie recommendations for a user. Results returned with the top recommendation first.</summary>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktMovie>> GetRecommendedMoviesAsync(TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await SendAsync(new TraktRecommendationsMoviesRequest(Client) {Extended = extended});
+	/// <summary>Gets movie recommendations for the signed-in user.</summary>
+	/// <param name="limit">How many to return, up to 100.</param>
+	/// <param name="ignoreCollected">Leave out movies the user has collected.</param>
+	/// <param name="ignoreWatchlisted">Leave out movies on the user's watchlist.</param>
+	/// <param name="watchWindow">Leave out items watched within this many recent plays.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters, including <c>Theme</c>.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktRecommendedMovie>> GetMoviesAsync(int limit = 10, bool? ignoreCollected = null, bool? ignoreWatchlisted = null, int? watchWindow = null, TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktRecommendedMovie>(Build("movies", limit, ignoreCollected, ignoreWatchlisted, watchWindow, extended, filters), cancellationToken);
 
-		/// <summary>Dismiss a movie to prevent it from being recommended in the future</summary>
-		/// <param name="movie">The movie</param>
-		/// <returns>See summary</returns>
-		public async Task DismissMovieRecommendationAsync(TraktMovie movie) { await DismissMovieRecommendationAsync(movie.Ids.GetBestId()); }
+	/// <summary>Gets show recommendations for the signed-in user.</summary>
+	/// <param name="limit">How many to return, up to 100.</param>
+	/// <param name="ignoreCollected">Leave out shows the user has collected.</param>
+	/// <param name="ignoreWatchlisted">Leave out shows on the user's watchlist.</param>
+	/// <param name="watchWindow">Leave out items watched within this many recent plays.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters, including <c>Theme</c>.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktRecommendedShow>> GetShowsAsync(int limit = 10, bool? ignoreCollected = null, bool? ignoreWatchlisted = null, int? watchWindow = null, TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktRecommendedShow>(Build("shows", limit, ignoreCollected, ignoreWatchlisted, watchWindow, extended, filters), cancellationToken);
 
-		/// <summary>Dismiss a movie to prevent it from being recommended in the future</summary>
-		/// <param name="movieId">The movie ID</param>
-		/// <returns>See summary</returns>
-		public async Task DismissMovieRecommendationAsync(string movieId) { await SendAsync(new TraktRecommendationsShowsDismissRequest(Client) {Id = movieId}); }
+	/// <summary>Hides a movie from future recommendations.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task HideMovieAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Delete(Required, "recommendations/movies/{0}", id), cancellationToken);
 
-		/// <summary>Personalized show recommendations for a user. Results returned with the top recommendation first.</summary>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShow>> GetRecommendedShowsAsync(TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await SendAsync(new TraktRecommendationsShowsRequest(Client) {Extended = extended});
+	/// <summary>Hides a show from future recommendations.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task HideShowAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Delete(Required, "recommendations/shows/{0}", id), cancellationToken);
 
-		/// <summary>Dismiss a show to prevent it from being recommended in the future</summary>
-		/// <param name="show">The show</param>
-		/// <returns>See summary</returns>
-		public async Task DismissShowRecommendationAsync(TraktShow show) { await DismissShowRecommendationAsync(show.Ids.GetBestId()); }
+	private static TraktRequest Build(string kind, int limit, bool? ignoreCollected, bool? ignoreWatchlisted, int? watchWindow, TraktExtended extended, TraktMediaFilters? filters) {
+		if (limit < 1) {
+			throw new ArgumentOutOfRangeException(nameof(limit), limit, "Limit must be at least 1.");
+		}
 
-		/// <summary>Dismiss a show to prevent it from being recommended in the future</summary>
-		/// <param name="showId">The show ID</param>
-		/// <returns>See summary</returns>
-		public async Task DismissShowRecommendationAsync(string showId) { await SendAsync(new TraktRecommendationsShowsDismissRequest(Client) {Id = showId}); }
-
+		return TraktRequest.Get(Required, "recommendations/" + kind)
+			.Extended(extended)
+			.Filters(filters)
+			.Param("limit", limit)
+			.Param("ignore_collected", ignoreCollected)
+			.Param("ignore_watchlisted", ignoreWatchlisted)
+			.Param("watch_window", watchWindow);
 	}
 
 }

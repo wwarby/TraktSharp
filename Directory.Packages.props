@@ -1,11 +1,12 @@
 <Project>
 
-  <ItemGroup>
-    <PackageVersion Include="Newtonsoft.Json" Version="13.0.4" />
-    <PackageVersion Include="System.ComponentModel.Annotations" Version="5.0.0" />
+  <ItemGroup Label="Library">
+    <PackageVersion Include="System.Text.Json" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.Bcl.AsyncInterfaces" Version="10.0.15" />
+    <PackageVersion Include="PolySharp" Version="1.17.1" />
   </ItemGroup>
 
-  <ItemGroup>
+  <ItemGroup Label="Tests">
     <PackageVersion Include="FluentAssertions" Version="7.2.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="MSTest.TestAdapter" Version="4.5.3" />
