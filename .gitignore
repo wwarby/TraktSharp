@@ -197,3 +197,4 @@ coverage*.xml
 artifacts/
 *.nupkg
 *.snupkg
+live-smoke-report.md
