@@ -22,7 +22,7 @@ namespace TraktSharp.Tests {
 
 		private string ResponseFilePath =>
 			!string.IsNullOrEmpty(_responseFilename)
-				? Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty, "Response", _responseFilename)
+				? Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location) ?? string.Empty, "Response", _responseFilename.Replace('\\', Path.DirectorySeparatorChar))
 				: string.Empty;
 
 		internal void AddFakeResponse(string url, HttpStatusCode statusCode, string responseFilename) {
