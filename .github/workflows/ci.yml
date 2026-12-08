@@ -19,14 +19,10 @@ jobs:
           global-json-file: global.json
 
       - name: Restore
-        run: |
-          dotnet restore TraktSharp/TraktSharp.csproj
-          dotnet restore TraktSharp.Tests/TraktSharp.Tests.csproj
+        run: dotnet restore TraktSharp.slnx
 
       - name: Build
-        run: |
-          dotnet build TraktSharp/TraktSharp.csproj --configuration Release --no-restore
-          dotnet build TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-restore
+        run: dotnet build TraktSharp.slnx --configuration Release --no-restore
 
       - name: Test
         run: dotnet test TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-build
