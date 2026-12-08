@@ -183,3 +183,17 @@ UpgradeLog*.htm
 FakesAssemblies/
 .vs
 .nuget
+# Visual Studio / Rider working folders
+.vs/
+.idea/
+*.DotSettings.user
+
+# Test results and coverage
+TestResults/
+coverage*.xml
+*.trx
+
+# NuGet artifacts
+artifacts/
+*.nupkg
+*.snupkg

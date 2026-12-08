@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore
+        run: |
+          dotnet restore TraktSharp/TraktSharp.csproj
+          dotnet restore TraktSharp.Tests/TraktSharp.Tests.csproj
+
+      - name: Build
+        run: |
+          dotnet build TraktSharp/TraktSharp.csproj --configuration Release --no-restore
+          dotnet build TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack TraktSharp/TraktSharp.csproj --configuration Release --no-build --output artifacts
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: nuget
+          path: artifacts/
