@@ -1,0 +1,15 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+    <File Path="README.md" />
+    <File Path="CHANGELOG.md" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/TraktSharp.Samples.Console/TraktSharp.Samples.Console.csproj" />
+  </Folder>
+  <Project Path="TraktSharp/TraktSharp.csproj" />
+  <Project Path="TraktSharp.Tests/TraktSharp.Tests.csproj" />
+</Solution>
