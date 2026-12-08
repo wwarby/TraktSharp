@@ -10,6 +10,9 @@
   <Folder Name="/samples/">
     <Project Path="samples/TraktSharp.Samples.Console/TraktSharp.Samples.Console.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/TraktSharp.LiveSmoke/TraktSharp.LiveSmoke.csproj" />
+  </Folder>
   <Project Path="TraktSharp/TraktSharp.csproj" />
   <Project Path="TraktSharp.Tests/TraktSharp.Tests.csproj" />
 </Solution>

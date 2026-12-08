@@ -157,6 +157,17 @@ dotnet build TraktSharp.slnx
 dotnet test TraktSharp.Tests
 ```
 
+### Live smoke test
+
+The unit tests run offline. To check TraktSharp against the real API, run the live smoke test with your API app's credentials. It calls every read-only method, refuses to send anything that could change your account, and writes `live-smoke-report.md` listing failures and any fields Trakt returns that TraktSharp doesn't model yet.
+
+```
+export TRAKT_CLIENT_ID=... TRAKT_CLIENT_SECRET=...
+dotnet run --project tools/TraktSharp.LiveSmoke -- --sign-in
+```
+
+Leave out `--sign-in` to test only the public methods. The token is saved to `~/.traktsharp/smoke-token.json`.
+
 ## License
 
 [MIT](LICENSE)
