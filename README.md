@@ -23,7 +23,7 @@ dotnet add package TraktSharp
 
 ## Quick start
 
-Create an app at [trakt.tv/oauth/applications](https://trakt.tv/oauth/applications) to get a Client ID and secret.
+Create an app at [app.trakt.tv/settings/apps/api](https://app.trakt.tv/settings/apps/api) to get a Client ID and secret.
 
 ```csharp
 using TraktSharp;

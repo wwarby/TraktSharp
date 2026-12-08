@@ -1,6 +1,6 @@
 // TraktSharp console sample.
 //
-// 1. Create an app at https://trakt.tv/oauth/applications (any redirect URI works for the device flow).
+// 1. Create an app at https://app.trakt.tv/settings/apps/api (any redirect URI works for the device flow).
 // 2. Set TRAKT_CLIENT_ID and TRAKT_CLIENT_SECRET.
 // 3. dotnet run --project samples/TraktSharp.Samples.Console
 //

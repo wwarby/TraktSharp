@@ -9,7 +9,7 @@ public sealed class TraktClientOptions {
 	/// <summary>The redirect URI to use for apps that cannot receive a redirect (the code is shown to the user instead).</summary>
 	public const string OutOfBandRedirectUri = "urn:ietf:wg:oauth:2.0:oob";
 
-	/// <summary>Your app's Client ID, from <c>https://trakt.tv/oauth/applications</c>. Sent with every request as <c>trakt-api-key</c>.</summary>
+	/// <summary>Your app's Client ID, from <c>https://app.trakt.tv/settings/apps/api</c>. Sent with every request as <c>trakt-api-key</c>.</summary>
 	public string ClientId { get; set; } = string.Empty;
 
 	/// <summary>Your app's Client Secret. Needed to exchange or refresh tokens, except for public clients using PKCE.</summary>
