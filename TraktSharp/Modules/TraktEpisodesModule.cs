@@ -1,148 +1,140 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using TraktSharp.Entities;
-using TraktSharp.Enums;
-using TraktSharp.Request.Episodes;
-using TraktSharp.Structs;
+using TraktSharp.Http;
+using TraktSharp.Models;
 
-namespace TraktSharp.Modules {
+namespace TraktSharp.Modules;
 
-	/// <summary>Provides API methods in the Episodes namespace</summary>
-	public class TraktEpisodesModule : TraktModuleBase {
+/// <summary>Episodes of a show.</summary>
+public sealed class TraktEpisodesModule : TraktModule {
 
-		/// <summary>Default constructor for the module. Used internally by <see cref="TraktClient" />.</summary>
-		/// <param name="client">The owning instance of <see cref="TraktClient" /></param>
-		public TraktEpisodesModule(TraktClient client) : base(client) { }
+	internal TraktEpisodesModule(TraktClient client) : base(client) { }
 
-		/// <summary>
-		///     Returns a single episode's details. All date and times are in UTC and were calculated using the episode's
-		///     air_date and show's country and air_time.
-		/// </summary>
-		/// <param name="show">The show</param>
-		/// <param name="episode">The episode</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktEpisode> GetEpisodeAsync(TraktShow show, TraktEpisode episode, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetEpisodeAsync(show.Ids.GetBestId(), episode.SeasonNumber.GetValueOrDefault(), episode.EpisodeNumber.GetValueOrDefault(), extended);
+	/// <summary>Gets an episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktEpisode> GetEpisodeAsync(string showId, int season, int episode, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktEpisode>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}", showId, season, episode).Extended(extended), cancellationToken);
 
-		/// <summary>
-		///     Returns a single episode's details. All date and times are in UTC and were calculated using the episode's
-		///     air_date and show's country and air_time.
-		/// </summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="seasonNumber">The season number</param>
-		/// <param name="episodeNumber">The episode number within the specified season</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktEpisode> GetEpisodeAsync(string showId, int seasonNumber, int episodeNumber, TraktExtendedOption extended = TraktExtendedOption.Unspecified) =>
-			await SendAsync(new TraktEpisodesSummaryRequest(Client) {
-				Id = showId,
-				Season = seasonNumber,
-				Episode = episodeNumber,
-				Extended = extended
-			});
+	/// <summary>Gets translations for a episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="language">A two-letter language code, or <c>null</c> for all languages.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktTranslation>> GetTranslationsAsync(string showId, int season, int episode, string? language = null, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktTranslation>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}/translations", showId, season, episode).Param("language", language), cancellationToken);
 
-		/// <summary>Returns all top level comments for an episode. Most recent comments returned first.</summary>
-		/// <param name="show">The show</param>
-		/// <param name="episode">The episode</param>
-		/// <param name="order">The order in which to sort the results</param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktComment>> GetCommentsAsync(TraktShow show, TraktEpisode episode, TraktCommentSortOrder order = TraktCommentSortOrder.Newest, int? page = null, int? limit = null)
-			=> await GetCommentsAsync(show.Ids.GetBestId(), episode.SeasonNumber.GetValueOrDefault(), episode.EpisodeNumber.GetValueOrDefault(), order, page, limit);
+	/// <summary>Gets top-level comments on a episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="sort">How to sort. Defaults to newest.</param>
+	/// <param name="language">Only comments in this two-letter language code.</param>
+	/// <param name="extended">Extra information about the authors.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktComment>> GetCommentsAsync(string showId, int season, int episode, TraktCommentSort sort = TraktCommentSort.Newest, string? language = null, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktComment>(TraktRequest.Get(Optional, "shows/{0}/seasons/{1}/episodes/{2}/comments/{3}", showId, season, episode, sort).Param("language", language).Extended(extended).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns all top level comments for an episode. Most recent comments returned first.</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="seasonNumber">The season number</param>
-		/// <param name="episodeNumber">The episode number within the specified season</param>
-		/// <param name="order">The order in which to sort the results</param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktComment>> GetCommentsAsync(string showId, int seasonNumber, int episodeNumber, TraktCommentSortOrder order = TraktCommentSortOrder.Newest, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktEpisodesCommentsRequest(Client) {
-				Id = showId,
-				Season = seasonNumber,
-				Episode = episodeNumber,
-				Order = order,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets lists that contain a episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="type">Which lists. Defaults to personal.</param>
+	/// <param name="sort">How to sort. Defaults to popular.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktList>> GetListsAsync(string showId, int season, int episode, TraktListType type = TraktListType.Personal, TraktListSort sort = TraktListSort.Popular, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktList>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}/lists/{3}/{4}", showId, season, episode, type, sort).Extended(extended).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns rating (between 0 and 10) and distribution for an episode</summary>
-		/// <param name="show">The show</param>
-		/// <param name="episode">The episode</param>
-		/// <returns>See summary</returns>
-		public async Task<TraktRatings> GetRatingsAsync(TraktShow show, TraktEpisode episode) => await GetRatingsAsync(show.Ids.GetBestId(), episode.SeasonNumber.GetValueOrDefault(), episode.EpisodeNumber.GetValueOrDefault());
+	/// <summary>Gets the cast and crew of a episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="extended">Use <see cref="TraktExtended.Images" /> for headshots and <see cref="TraktExtended.GuestStars" /> for guest stars.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktCredits> GetPeopleAsync(string showId, int season, int episode, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktCredits>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}/people", showId, season, episode).Extended(extended), cancellationToken);
 
-		/// <summary>Returns rating (between 0 and 10) and distribution for an episode</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="seasonNumber">The season number</param>
-		/// <param name="episodeNumber">The episode number within the specified season</param>
-		/// <returns>See summary</returns>
-		public async Task<TraktRatings> GetRatingsAsync(string showId, int seasonNumber, int episodeNumber) =>
-			await SendAsync(new TraktEpisodesRatingsRequest(Client) {
-				Id = showId,
-				Season = seasonNumber,
-				Episode = episodeNumber
-			});
+	/// <summary>Gets ratings for a episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="includeExternal">Also include ratings from external sources.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktRatings> GetRatingsAsync(string showId, int season, int episode, bool includeExternal = false, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktRatings>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}/ratings", showId, season, episode).Extended(includeExternal ? TraktExtended.All : TraktExtended.None), cancellationToken);
 
-		/// <summary>
-		///     Returns lots of episode stats including ratings breakdowns, scrobbles, checkins, collections, lists, and
-		///     comments
-		/// </summary>
-		/// <param name="show">The show</param>
-		/// <param name="episode">The episode</param>
-		/// <returns>See summary</returns>
-		public async Task<object> GetStatsAsync(TraktShow show, TraktEpisode episode) => await GetStatsAsync(show.Ids.GetBestId(), episode.SeasonNumber.GetValueOrDefault(), episode.EpisodeNumber.GetValueOrDefault());
+	/// <summary>Gets community stats for a episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktStats> GetStatsAsync(string showId, int season, int episode, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktStats>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}/stats", showId, season, episode), cancellationToken);
 
-		/// <summary>
-		///     Returns lots of episode stats including ratings breakdowns, scrobbles, checkins, collections, lists, and
-		///     comments
-		/// </summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="seasonNumber">The season number</param>
-		/// <param name="episodeNumber">The episode number within the specified season</param>
-		/// <returns>See summary</returns>
-		public async Task<object> GetStatsAsync(string showId, int seasonNumber, int episodeNumber) {
-			await Task.Run(() => throw new NotImplementedException("Feature under development at Trakt"));
-			return null;
-		}
+	/// <summary>Gets the users watching a episode right now.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="extended">Use <see cref="TraktExtended.Full" /> for full profiles.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktUser>> GetWatchingAsync(string showId, int season, int episode, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktUser>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}/watching", showId, season, episode).Extended(extended), cancellationToken);
 
-		/// <summary>Returns all users watching the episode right now</summary>
-		/// <param name="show">The show</param>
-		/// <param name="episode">The episode</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktUser>> GetUsersWatchingEpisodeAsync(TraktShow show, TraktEpisode episode, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetUsersWatchingEpisodeAsync(show.Ids.GetBestId(), episode.SeasonNumber.GetValueOrDefault(), episode.EpisodeNumber.GetValueOrDefault(), extended);
+	/// <summary>Gets videos for a episode.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktVideo>> GetVideosAsync(string showId, int season, int episode, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktVideo>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/episodes/{2}/videos", showId, season, episode), cancellationToken);
 
-		/// <summary>Returns all users watching the episode right now</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="seasonNumber">The season number</param>
-		/// <param name="episodeNumber">The episode number within the specified season</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktUser>> GetUsersWatchingEpisodeAsync(string showId, int seasonNumber, int episodeNumber, TraktExtendedOption extended = TraktExtendedOption.Unspecified) =>
-			await SendAsync(new TraktEpisodesWatchingRequest(Client) {
-				Id = showId,
-				Season = seasonNumber,
-				Episode = episodeNumber,
-				Extended = extended
-			});
+	/// <summary>Gets where to watch an episode, by country.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="country">A two-letter country code, or <c>null</c> for all countries.</param>
+	/// <param name="links">Extra deep link types to include.</param>
+	/// <param name="includeStreamingRanks">Include streaming chart ranks.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyDictionary<string, TraktWatchNowCountry>> GetWatchNowAsync(string showId, int season, int episode, string? country = null, TraktWatchNowLinks links = TraktWatchNowLinks.None, bool includeStreamingRanks = false, CancellationToken cancellationToken = default) =>
+		TraktWatchNowModule.GetWatchNowAsync(Http, "shows/{0}/seasons/{1}/episodes/{2}/watchnow", new object[] { showId, season, episode }, country, links, includeStreamingRanks, cancellationToken);
 
-	}
+	/// <summary>Reports a problem with a episode. Requires OAuth.</summary>
+	/// <param name="showId">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="season">The season number (0 for specials).</param>
+	/// <param name="episode">The episode number.</param>
+	/// <param name="reason">The reason.</param>
+	/// <param name="message">More detail.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task ReportAsync(string showId, int season, int episode, TraktReportReason reason, string? message = null, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Post(Required, "shows/{0}/seasons/{1}/episodes/{2}/report", showId, season, episode).WithBody(new TraktReport { Reason = reason, Message = message }), cancellationToken);
+
+	/// <summary>Gets where to watch an episode, by the episode's Trakt ID.</summary>
+	/// <param name="episodeTraktId">The episode's Trakt ID.</param>
+	/// <param name="country">A two-letter country code, or <c>null</c> for all countries.</param>
+	/// <param name="links">Extra deep link types to include.</param>
+	/// <param name="includeStreamingRanks">Include streaming chart ranks.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyDictionary<string, TraktWatchNowCountry>> GetWatchNowAsync(long episodeTraktId, string? country = null, TraktWatchNowLinks links = TraktWatchNowLinks.None, bool includeStreamingRanks = false, CancellationToken cancellationToken = default) =>
+		TraktWatchNowModule.GetWatchNowAsync(Http, "episodes/{0}/watchnow", new object[] { episodeTraktId }, country, links, includeStreamingRanks, cancellationToken);
+
+	/// <summary>Reports a problem with an episode, by the episode's Trakt ID. Requires OAuth.</summary>
+	/// <param name="episodeTraktId">The episode's Trakt ID.</param>
+	/// <param name="reason">The reason.</param>
+	/// <param name="message">More detail.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task ReportAsync(long episodeTraktId, TraktReportReason reason, string? message = null, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Post(Required, "episodes/{0}/report", episodeTraktId).WithBody(new TraktReport { Reason = reason, Message = message }), cancellationToken);
 
 }

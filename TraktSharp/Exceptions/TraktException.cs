@@ -1,73 +1,78 @@
-﻿using System;
-using System.Collections;
-using System.Linq;
+using System;
+using System.Collections.Generic;
 using System.Net;
-using System.Runtime.Serialization;
-using TraktSharp.Entities;
 
-namespace TraktSharp.Exceptions {
+namespace TraktSharp.Exceptions;
 
-	/// <summary>A custom exception arising from a request to the Trakt API</summary>
-	[Serializable]
-	[DataContract]
-	public class TraktException : Exception {
+/// <summary>
+///     The Trakt API returned an error. Catch this to handle every API error, or one of its subclasses to handle a
+///     specific status code.
+/// </summary>
+public class TraktException : Exception {
 
-		/// <summary>Default constructor for the class</summary>
-		/// <param name="message">The custom error message reported by the Trakt API</param>
-		/// <param name="statusCode">The HTTP response status code associated with the HTTP request that triggered the error</param>
-		/// <param name="traktError">The error response object returned by the Trakt API</param>
-		/// <param name="requestUrl">The URL associated with the HTTP request that triggered the error</param>
-		/// <param name="requestBody">The request body associated with the HTTP request that triggered the error</param>
-		/// <param name="responseBody">The response body associated with the HTTP request that triggered the error</param>
-		public TraktException(string message, HttpStatusCode statusCode, TraktErrorResponse traktError, string requestUrl, string requestBody = null, string responseBody = null)
-			: base(message) {
-			StatusCode = statusCode;
-			TraktErrorType = traktError.Error;
-			RequestUrl = requestUrl;
-			RequestBody = requestBody;
-			ResponseBody = responseBody;
-		}
-
-		/// <summary>The HTTP response status code associated with the HTTP request that triggered the error</summary>
-		[DataMember]
-		public HttpStatusCode StatusCode { get; set; }
-
-		/// <summary>The error type reported by the Trakt API</summary>
-		[DataMember]
-		public string TraktErrorType { get; set; }
-
-		/// <summary>The URL associated with the HTTP request that triggered the error</summary>
-		[DataMember]
-		public string RequestUrl { get; set; }
-
-		/// <summary>The request body associated with the HTTP request that triggered the error</summary>
-		[DataMember]
-		public string RequestBody { get; set; }
-
-		/// <summary>The response body associated with the HTTP request that triggered the error</summary>
-		[DataMember]
-		public string ResponseBody { get; set; }
-
-		/// <summary>The custom error message reported by the Trakt API</summary>
-		[DataMember]
-		public override string Message => base.Message;
-
-		/// <summary>The error source associated with the error</summary>
-		[DataMember]
-		public override string Source { get => base.Source; set => base.Source = value; }
-
-		/// <summary>Data associated with the error</summary>
-		[DataMember]
-		public override IDictionary Data => base.Data;
-
-		/// <summary>The stack trace associated with the error</summary>
-		[DataMember]
-		public override string StackTrace => base.StackTrace;
-
-		/// <summary>A help link associated with the error</summary>
-		[DataMember]
-		public override string HelpLink { get => base.HelpLink; set => base.HelpLink = value; }
-
+	/// <summary>Creates a new instance.</summary>
+	public TraktException(string message, TraktErrorContext context, Exception? innerException = null) : base(message, innerException) {
+		StatusCode = context.StatusCode;
+		Error = context.Error;
+		ErrorDescription = context.ErrorDescription;
+		RequestMethod = context.RequestMethod;
+		RequestUri = context.RequestUri;
+		RequestBody = context.RequestBody;
+		ResponseBody = context.ResponseBody;
+		ResponseHeaders = context.ResponseHeaders;
 	}
+
+	/// <summary>The HTTP status code of the response.</summary>
+	public HttpStatusCode StatusCode { get; }
+
+	/// <summary>The <c>error</c> value from the response body, when the API sent one.</summary>
+	public string? Error { get; }
+
+	/// <summary>The <c>error_description</c> value from the response body, when the API sent one.</summary>
+	public string? ErrorDescription { get; }
+
+	/// <summary>The HTTP method of the request.</summary>
+	public string RequestMethod { get; }
+
+	/// <summary>The URI of the request.</summary>
+	public Uri? RequestUri { get; }
+
+	/// <summary>The JSON body of the request, if any.</summary>
+	public string? RequestBody { get; }
+
+	/// <summary>The raw body of the response, if any.</summary>
+	public string? ResponseBody { get; }
+
+	/// <summary>The response headers, keyed case-insensitively.</summary>
+	public IReadOnlyDictionary<string, string> ResponseHeaders { get; }
+
+}
+
+/// <summary>Details of a failed request, used to build a <see cref="TraktException" />.</summary>
+public sealed class TraktErrorContext {
+
+	/// <summary>The HTTP status code of the response.</summary>
+	public HttpStatusCode StatusCode { get; set; }
+
+	/// <summary>The <c>error</c> value from the response body.</summary>
+	public string? Error { get; set; }
+
+	/// <summary>The <c>error_description</c> value from the response body.</summary>
+	public string? ErrorDescription { get; set; }
+
+	/// <summary>The HTTP method of the request.</summary>
+	public string RequestMethod { get; set; } = string.Empty;
+
+	/// <summary>The URI of the request.</summary>
+	public Uri? RequestUri { get; set; }
+
+	/// <summary>The JSON body of the request.</summary>
+	public string? RequestBody { get; set; }
+
+	/// <summary>The raw body of the response.</summary>
+	public string? ResponseBody { get; set; }
+
+	/// <summary>The response headers.</summary>
+	public IReadOnlyDictionary<string, string> ResponseHeaders { get; set; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
 }

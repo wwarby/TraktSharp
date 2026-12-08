@@ -1,97 +1,79 @@
-﻿using System;
-using System.Linq;
+using System;
+using System.Collections.Generic;
+using System.Threading;
 using System.Threading.Tasks;
-using TraktSharp.Entities;
-using TraktSharp.Enums;
-using TraktSharp.Request.People;
+using TraktSharp.Http;
+using TraktSharp.Models;
 
-namespace TraktSharp.Modules {
+namespace TraktSharp.Modules;
 
-	/// <summary>Provides API methods in the People namespace</summary>
-	public class TraktPeopleModule : TraktModuleBase {
+/// <summary>People: biographies, filmographies, awards and update feeds.</summary>
+public sealed class TraktPeopleModule : TraktModule {
 
-		/// <summary>Default constructor for the module. Used internally by <see cref="TraktClient" />.</summary>
-		/// <param name="client">The owning instance of <see cref="TraktClient" /></param>
-		public TraktPeopleModule(TraktClient client) : base(client) { }
+	internal TraktPeopleModule(TraktClient client) : base(client) { }
 
-		/// <summary>Returns a single person's details</summary>
-		/// <param name="person">The person</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktPerson> GetPersonAsync(TraktPerson person, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetPersonAsync(person.Ids.GetBestId(), extended);
+	/// <summary>Gets a person.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="extended">Use <see cref="TraktExtended.Full" /> for the biography and images.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPerson> GetPersonAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktPerson>(TraktRequest.Get(None, "people/{0}", id).Extended(extended), cancellationToken);
 
-		/// <summary>Returns a single person's details</summary>
-		/// <param name="personId">The person ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktPerson> GetPersonAsync(string personId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) =>
-			await SendAsync(new TraktPeopleSummaryRequest(Client) {
-				Id = personId,
-				Extended = extended
-			});
+	/// <summary>Gets the movies a person has been in (cast) or worked on (crew, grouped by department).</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktCredits> GetMovieCreditsAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktCredits>(TraktRequest.Get(None, "people/{0}/movies", id).Extended(extended), cancellationToken);
 
-		/// <summary>
-		///     Returns all movies where this person is in the cast or crew. Each cast object will have a character and a
-		///     standard movie object.
-		/// </summary>
-		/// <param name="person">The person</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktMovieCredits> GetMoviesForPersonAsync(TraktPerson person, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetMoviesForPersonAsync(person.Ids.GetBestId(), extended);
+	/// <summary>Gets the shows a person has been in (cast) or worked on (crew, grouped by department).</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktCredits> GetShowCreditsAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktCredits>(TraktRequest.Get(None, "people/{0}/shows", id).Extended(extended), cancellationToken);
 
-		/// <summary>
-		///     Returns all movies where this person is in the cast or crew. Each cast object will have a character and a
-		///     standard movie object.
-		/// </summary>
-		/// <param name="personId">The person ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktMovieCredits> GetMoviesForPersonAsync(string personId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) =>
-			await SendAsync(new TraktPeopleMoviesRequest(Client) {
-				Id = personId,
-				Extended = extended
-			});
+	/// <summary>Gets lists that contain the person. Trakt marks this endpoint as deprecated.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="type">Which kind of list.</param>
+	/// <param name="sort">Sort order.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	[Obsolete("Trakt has deprecated this endpoint.")]
+	public Task<TraktPagedList<TraktList>> GetListsAsync(string id, TraktListType type = TraktListType.Personal, TraktListSort sort = TraktListSort.Popular, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktList>(TraktRequest.Get(None, "people/{0}/lists/{1}/{2}", id, type, sort).Extended(extended).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Returns all movies where this person is in the cast or crew. Each cast object will have a character and a
-		///     standard show object.
-		/// </summary>
-		/// <param name="person">The person</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShowCredits> GetShowsForPersonAsync(TraktPerson person, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetShowsForPersonAsync(person.Ids.GetBestId(), extended);
+	/// <summary>Gets the awards and nominations a person has received.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktAward>> GetAwardsAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktAward>(TraktRequest.Get(None, "people/{0}/awards", id), cancellationToken);
 
-		/// <summary>
-		///     Returns all movies where this person is in the cast or crew. Each cast object will have a character and a
-		///     standard show object.
-		/// </summary>
-		/// <param name="personId">The person ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShowCredits> GetShowsForPersonAsync(string personId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) =>
-			await SendAsync(new TraktPeopleShowsRequest(Client) {
-				Id = personId,
-				Extended = extended
-			});
+	/// <summary>Gets people updated since a date. Each item has <c>UpdatedAt</c> and <c>Person</c>.</summary>
+	/// <param name="startDate">Updated on or after this date (UTC), at most 30 days ago.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetUpdatesAsync(DateTimeOffset startDate, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(None, "people/updates/{0}", startDate).Extended(extended).Page(page, limit), cancellationToken);
 
-	}
+	/// <summary>Gets the Trakt IDs of people updated since a date.</summary>
+	/// <param name="startDate">Updated on or after this date (UTC), at most 30 days ago.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page, up to 100.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<long>> GetUpdatedIdsAsync(DateTimeOffset startDate, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<long>(TraktRequest.Get(None, "people/updates/id/{0}", startDate).Page(page, limit), cancellationToken);
+
+	/// <summary>Reports a problem with a person's data. Requires OAuth.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
+	/// <param name="reason">The problem.</param>
+	/// <param name="message">More detail.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task ReportAsync(string id, TraktReportReason reason, string? message = null, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Post(Required, "people/{0}/report", id).WithBody(new TraktReport { Reason = reason, Message = message }), cancellationToken);
 
 }

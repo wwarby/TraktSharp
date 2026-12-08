@@ -1,365 +1,306 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
-using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
-using TraktSharp.Entities;
-using TraktSharp.Entities.Response.Shows;
-using TraktSharp.Enums;
-using TraktSharp.Request.Shows;
-using TraktSharp.Structs;
+using TraktSharp.Http;
+using TraktSharp.Models;
 
-namespace TraktSharp.Modules {
+namespace TraktSharp.Modules;
 
-	/// <summary>Provides API methods in the Shows namespace</summary>
-	public class TraktShowsModule : TraktModuleBase {
+/// <summary>Shows: summaries, charts, progress, people, ratings, comments, where to watch and more. Season and episode methods are on <see cref="TraktSeasonsModule" /> and <see cref="TraktEpisodesModule" />.</summary>
+public sealed class TraktShowsModule : TraktModule {
 
-		/// <summary>Default constructor for the module. Used internally by <see cref="TraktClient" />.</summary>
-		/// <param name="client">The owning instance of <see cref="TraktClient" /></param>
-		public TraktShowsModule(TraktClient client) : base(client) { }
+	internal TraktShowsModule(TraktClient client) : base(client) { }
 
-		/// <summary>Returns the most anticipated shows based on the number of lists a show appears on.</summary>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsAnticipatedResponseItem>> GetAnticipatedShowsAsync(TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktShowsAnticipatedRequest(Client) {
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="extended">Use <see cref="TraktExtended.Full" /> for complete details and images.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktShow> GetShowAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktShow>(TraktRequest.Get(None, "shows/{0}", id).Extended(extended), cancellationToken);
 
-		/// <summary>
-		///     Returns the most collected (unique users) shows in the specified time period, defaulting to weekly. All stats
-		///     are relative to the specific time period.
-		/// </summary>
-		/// <param name="period">The reporting period across which to retrieve the results</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsEngagementResponseItem>> GetCollectedShowsAsync(TraktReportingPeriod period = TraktReportingPeriod.Unspecified, TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktShowsCollectedRequest(Client) {
-				Period = period,
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets the shows being watched right now, most watchers first.</summary>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetTrendingAsync(TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(Optional, "shows/trending").Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Returns the most played (a single user can watch multiple episodes multiple times) shows in the specified time
-		///     period, defaulting to weekly. All stats are relative to the specific time period.
-		/// </summary>
-		/// <param name="period">The reporting period across which to retrieve the results</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsEngagementResponseItem>> GetPlayedShowsAsync(TraktReportingPeriod period = TraktReportingPeriod.Unspecified, TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktShowsPlayedRequest(Client) {
-				Period = period,
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets the most popular shows, based on rating and number of votes.</summary>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktShow>> GetPopularAsync(TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktShow>(TraktRequest.Get(Optional, "shows/popular").Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Returns the most popular shows. Popularity is calculated using the rating percentage and the number of
-		///     ratings.
-		/// </summary>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShow>> GetPopularShowsAsync(TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktShowsPopularRequest(Client) {
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets the most anticipated shows, based on how many lists they are on.</summary>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetAnticipatedAsync(TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(Optional, "shows/anticipated").Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns all shows being watched right now. Shows with the most users are returned first.</summary>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsTrendingResponseItem>> GetTrendingShowsAsync(TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktShowsTrendingRequest(Client) {
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets the most favorited shows in a period.</summary>
+	/// <param name="period">The period. Defaults to weekly.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetMostFavoritedAsync(TraktPeriod period = TraktPeriod.Weekly, TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(Optional, "shows/favorited/{0}", period).Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Returns all shows updated since the specified UTC date. We recommended storing the date you can be efficient
-		///     using this method moving forward.
-		/// </summary>
-		/// <param name="startDate">Return items updated after this date</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsUpdatesResponseItem>> GetUpdatedShowsAsync(DateTime? startDate = null, TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktShowsUpdatesRequest(Client) {
-				StartDate = startDate,
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets the most watched shows (unique users) in a period.</summary>
+	/// <param name="period">The period. Defaults to weekly.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetMostWatchedAsync(TraktPeriod period = TraktPeriod.Weekly, TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(Optional, "shows/watched/{0}", period).Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Returns the most watched (unique users) shows in the specified time period, defaulting to weekly. All stats
-		///     are relative to the specific time period.
-		/// </summary>
-		/// <param name="period">The reporting period across which to retrieve the results</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsEngagementResponseItem>> GetWatchedShowsAsync(TraktReportingPeriod period = TraktReportingPeriod.Unspecified, TraktExtendedOption extended = TraktExtendedOption.Unspecified, int? page = null, int? limit = null) =>
-			await SendAsync(new TraktShowsWatchedRequest(Client) {
-				Period = period,
-				Extended = extended,
-				Pagination = new TraktPaginationOptions(page, limit)
-			});
+	/// <summary>Gets the most played shows (including rewatches) in a period.</summary>
+	/// <param name="period">The period. Defaults to weekly.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetMostPlayedAsync(TraktPeriod period = TraktPeriod.Weekly, TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(Optional, "shows/played/{0}", period).Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns a single show's details</summary>
-		/// <param name="show">The show</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShow> GetShowAsync(TraktShow show, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetShowAsync(show.Ids.GetBestId(), extended);
+	/// <summary>Gets the most collected shows in a period.</summary>
+	/// <param name="period">The period. Defaults to weekly.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="filters">Optional filters.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetMostCollectedAsync(TraktPeriod period = TraktPeriod.Weekly, TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(Optional, "shows/collected/{0}", period).Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns the details for a single show</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShow> GetShowAsync(string showId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) =>
-			await SendAsync(new TraktShowsSummaryRequest(Client) {
-				Id = showId,
-				Extended = extended
-			});
 
-		/// <summary>Returns all title aliases for a show. Includes country where name is different</summary>
-		/// <param name="show">The show</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<object>> GetAliasesAsync(TraktShow show) => await GetAliasesAsync(show.Ids.GetBestId());
+	/// <summary>Gets shows updated since a date. Store the time of your last call and use it next time.</summary>
+	/// <param name="startDate">Return shows updated after this date (UTC). Must be within the last 30 days.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktChartItem>> GetUpdatesAsync(DateTimeOffset startDate, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktChartItem>(TraktRequest.Get(None, "shows/updates/{0}", startDate).Extended(extended).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns all title aliases for a show. Includes country where name is different</summary>
-		/// <param name="showId">The show ID</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<object>> GetAliasesAsync(string showId) {
-			await Task.Run(() => throw new NotImplementedException("Trakt: Currently no data to back this. Will be completed when source data has it available."));
-			return null;
-		}
+	/// <summary>Gets the Trakt IDs of shows updated since a date. Lighter than <see cref="GetUpdatesAsync" />.</summary>
+	/// <param name="startDate">Return shows updated after this date (UTC). Must be within the last 30 days.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<long>> GetUpdatedIdsAsync(DateTimeOffset startDate, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<long>(TraktRequest.Get(None, "shows/updates/id/{0}", startDate).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns all translations for a show, including language and translated values for title and overview</summary>
-		/// <param name="show">The show</param>
-		/// <param name="language">2 character language code.Example: <c>es</c>.</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsTranslationsResponseItem>> GetTranslationsAsync(TraktShow show, string language, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetTranslationsAsync(show.Ids.GetBestId(), language, extended);
+	/// <summary>Gets upcoming shows recommended for the signed-in user. Requires OAuth.</summary>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktAnticipatedRecommendation>> GetAnticipatedRecommendationsAsync(int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktAnticipatedRecommendation>(TraktRequest.Get(Required, "shows/recommendations/anticipated").Page(page, limit), cancellationToken);
 
-		/// <summary>Returns all translations for a show, including language and translated values for title and overview</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="language">2 character language code.Example: <c>es</c>.</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShowsTranslationsResponseItem>> GetTranslationsAsync(string showId, string language, TraktExtendedOption extended = TraktExtendedOption.Unspecified) =>
-			await SendAsync(new TraktShowsTranslationsRequest(Client) {
-				Id = showId,
-				Language = language,
-				Extended = extended
-			});
+	/// <summary>Gets all title aliases for a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktAlias>> GetAliasesAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktAlias>(TraktRequest.Get(None, "shows/{0}/aliases", id), cancellationToken);
 
-		/// <summary>Returns all top level comments for a show. Most recent comments returned first</summary>
-		/// <param name="show">The show</param>
-		/// <param name="order">The order in which to sort the results</param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktComment>> GetCommentsAsync(TraktShow show, TraktCommentSortOrder order = TraktCommentSortOrder.Newest, int? page = null, int? limit = null) => await GetCommentsAsync(show.Ids.GetBestId(), order, page, limit);
 
-		/// <summary>Returns all top level comments for a show. Most recent comments returned first</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="order">The order in which to sort the results</param>
-		/// <param name="page">The page number</param>
-		/// <param name="limit">The number of records to show per page</param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktComment>> GetCommentsAsync(string showId, TraktCommentSortOrder order = TraktCommentSortOrder.Newest, int? page = null, int? limit = null) => await SendAsync(new TraktShowsCommentsRequest(Client) {
-			Id = showId,
-			Order = order,
-			Pagination = new TraktPaginationOptions(page, limit)
-		});
+	/// <summary>Gets translations for a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="language">A two-letter language code, or <c>null</c> for all languages.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktTranslation>> GetTranslationsAsync(string id, string? language = null, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktTranslation>(TraktRequest.Get(None, "shows/{0}/translations", id).Param("language", language), cancellationToken);
 
-		/// <summary>
-		///     Returns collection progress for show including details on all seasons and episodes. The next_episode will be
-		///     the next episode the user should collect, if there are no upcoming episodes it will be set to null.
-		/// </summary>
-		/// <param name="show">The show</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShowProgress> GetCollectionProgressAsync(TraktShow show, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetCollectionProgressAsync(show.Ids.GetBestId(), extended);
+	/// <summary>Gets top-level comments on a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="sort">How to sort. Defaults to newest.</param>
+	/// <param name="language">Only comments in this two-letter language code.</param>
+	/// <param name="extended">Extra information about the authors.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktComment>> GetCommentsAsync(string id, TraktCommentSort sort = TraktCommentSort.Newest, string? language = null, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktComment>(TraktRequest.Get(Optional, "shows/{0}/comments/{1}", id, sort).Param("language", language).Extended(extended).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Returns collection progress for show including details on all seasons and episodes. The next_episode will be
-		///     the next episode the user should collect, if there are no upcoming episodes it will be set to null.
-		/// </summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShowProgress> GetCollectionProgressAsync(string showId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await SendAsync(new TraktShowsProgressCollectionRequest(Client) {
-			Id = showId,
-			Extended = extended
-		});
+	/// <summary>Gets lists that contain a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="type">Which lists. Defaults to personal.</param>
+	/// <param name="sort">How to sort. Defaults to popular.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktList>> GetListsAsync(string id, TraktListType type = TraktListType.Personal, TraktListSort sort = TraktListSort.Popular, TraktExtended extended = TraktExtended.None, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktList>(TraktRequest.Get(None, "shows/{0}/lists/{1}/{2}", id, type, sort).Extended(extended).Page(page, limit), cancellationToken);
 
-		/// <summary>
-		///     Returns watched progress for show including details on all seasons and episodes. The next_episode will be the
-		///     next episode the user should watch, if there are no upcoming episodes it will be set to null.
-		/// </summary>
-		/// <param name="show">The show</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShowProgress> GetWatchedProgressAsync(TraktShow show, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetWatchedProgressAsync(show.Ids.GetBestId(), extended);
+	/// <summary>Gets the cast and crew of a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="extended">Use <see cref="TraktExtended.Images" /> for headshots.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktCredits> GetPeopleAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktCredits>(TraktRequest.Get(None, "shows/{0}/people", id).Extended(extended), cancellationToken);
 
-		/// <summary>
-		///     Returns watched progress for show including details on all seasons and episodes. The next_episode will be the
-		///     next episode the user should watch, if there are no upcoming episodes it will be set to null.
-		/// </summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktShowProgress> GetWatchedProgressAsync(string showId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await SendAsync(new TraktShowsProgressWatchedRequest(Client) {
-			Id = showId,
-			Extended = extended
-		});
+	/// <summary>Gets ratings for a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="includeExternal">Also include IMDb, TMDB, Metascore, Rotten Tomatoes, Letterboxd and MyAnimeList ratings.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktRatings> GetRatingsAsync(string id, bool includeExternal = false, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktRatings>(TraktRequest.Get(None, "shows/{0}/ratings", id).Extended(includeExternal ? TraktExtended.All : TraktExtended.None), cancellationToken);
 
-		/// <summary>Returns all cast and crew for a show. Each cast member will have a character and a standard person object</summary>
-		/// <param name="show">The show</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktCastAndCrew> GetCastAndCrewAsync(TraktShow show, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetCastAndCrewAsync(show.Ids.GetBestId(), extended);
+	/// <summary>Gets related shows.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="personalized">VIP only: reorder the results to suit the signed-in user.</param>
+	/// <param name="page">Page number, from 1.</param>
+	/// <param name="limit">Items per page.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktPagedList<TraktShow>> GetRelatedAsync(string id, TraktExtended extended = TraktExtended.None, bool? personalized = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
+		Http.SendPagedAsync<TraktShow>(TraktRequest.Get(Optional, "shows/{0}/related", id).Extended(extended).Param("personalized", personalized).Page(page, limit), cancellationToken);
 
-		/// <summary>Returns all cast and crew for a show. Each cast member will have a character and a standard person object</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<TraktCastAndCrew> GetCastAndCrewAsync(string showId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await SendAsync(new TraktShowsPeopleRequest(Client) {
-			Id = showId,
-			Extended = extended
-		});
+	/// <summary>Gets community stats for a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktStats> GetStatsAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktStats>(TraktRequest.Get(None, "shows/{0}/stats", id), cancellationToken);
 
-		/// <summary>Returns rating (between 0 and 10) and distribution for a show</summary>
-		/// <param name="show">The show</param>
-		/// <returns>See summary</returns>
-		public async Task<TraktRatings> GetRatingsAsync(TraktShow show) => await GetRatingsAsync(show.Ids.GetBestId());
+	/// <summary>Gets the studios that made a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktStudio>> GetStudiosAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktStudio>(TraktRequest.Get(None, "shows/{0}/studios", id), cancellationToken);
 
-		/// <summary>Returns rating (between 0 and 10) and distribution for a show</summary>
-		/// <param name="showId">The show ID</param>
-		/// <returns>See summary</returns>
-		public async Task<TraktRatings> GetRatingsAsync(string showId) => await SendAsync(new TraktShowsRatingsRequest(Client) {
-			Id = showId
-		});
+	/// <summary>Gets the users watching a show right now.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="extended">Use <see cref="TraktExtended.Full" /> for full profiles.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktUser>> GetWatchingAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktUser>(TraktRequest.Get(None, "shows/{0}/watching", id).Extended(extended), cancellationToken);
 
-		/// <summary>Returns related and similar shows</summary>
-		/// <param name="show">The show</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShow>> GetRelatedShowsAsync(TraktShow show, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetRelatedShowsAsync(show.Ids.GetBestId(), extended);
+	/// <summary>Gets trailers, clips and other videos for a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktVideo>> GetVideosAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktVideo>(TraktRequest.Get(None, "shows/{0}/videos", id), cancellationToken);
 
-		/// <summary>Returns related and similar shows</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktShow>> GetRelatedShowsAsync(string showId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await SendAsync(new TraktShowsRelatedRequest(Client) {
-			Id = showId,
-			Extended = extended
-		});
+	/// <summary>Gets where to watch a show, by country.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="country">A two-letter country code, or <c>null</c> for all countries.</param>
+	/// <param name="links">Extra deep link types to include.</param>
+	/// <param name="includeStreamingRanks">Include streaming chart ranks.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyDictionary<string, TraktWatchNowCountry>> GetWatchNowAsync(string id, string? country = null, TraktWatchNowLinks links = TraktWatchNowLinks.None, bool includeStreamingRanks = false, CancellationToken cancellationToken = default) =>
+		TraktWatchNowModule.GetWatchNowAsync(Http, "shows/{0}/watchnow", new object[] { id }, country, links, includeStreamingRanks, cancellationToken);
 
-		/// <summary>Returns lots of show stats including ratings breakdowns, scrobbles, checkins, collections, lists, and comments</summary>
-		/// <param name="show">The show</param>
-		/// <returns>See summary</returns>
-		public async Task<object> GetStatsAsync(TraktShow show) => await GetStatsAsync(show.Ids.GetBestId());
+	/// <summary>Gets JustWatch links for a show in a country, keyed by source.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="country">A two-letter country code.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyDictionary<string, string>> GetJustWatchLinksAsync(string id, string country, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<IReadOnlyDictionary<string, string>>(TraktRequest.Get(None, "shows/{0}/watchnow/justwatch_links/{1}", id, country), cancellationToken);
 
-		/// <summary>Returns lots of show stats including ratings breakdowns, scrobbles, checkins, collections, lists, and comments</summary>
-		/// <param name="showId">The show ID</param>
-		/// <returns>See summary</returns>
-		public async Task<object> GetStatsAsync(string showId) {
-			await Task.Run(() => throw new NotImplementedException("Feature under development at Trakt"));
-			return null;
-		}
+	/// <summary>Asks Trakt to refresh a show's JustWatch data. Requires OAuth and VIP.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task RefreshJustWatchAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Post(Required, "shows/{0}/refresh/justwatch", id), cancellationToken);
 
-		/// <summary>Returns all users watching the show right now</summary>
-		/// <param name="show">The show</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktUser>> GetUsersWatchingShowAsync(TraktShow show, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await GetUsersWatchingShowAsync(show.Ids.GetBestId(), extended);
+	/// <summary>Gets award nominations and wins for a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktAward>> GetAwardsAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktAward>(TraktRequest.Get(None, "shows/{0}/awards", id), cancellationToken);
 
-		/// <summary>Returns all users watching the show right now</summary>
-		/// <param name="showId">The show ID</param>
-		/// <param name="extended">
-		///     Changes which properties are populated for standard media objects. By default, minimal data is
-		///     returned. Change this if additional fields are required in the returned data.
-		/// </param>
-		/// <returns>See summary</returns>
-		public async Task<IEnumerable<TraktUser>> GetUsersWatchingShowAsync(string showId, TraktExtendedOption extended = TraktExtendedOption.Unspecified) => await SendAsync(new TraktShowsWatchingRequest(Client) {
-			Id = showId,
-			Extended = extended
-		});
+	/// <summary>Gets an AI summary of what commenters liked and disliked about a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktSentiments> GetSentimentsAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktSentiments>(TraktRequest.Get(None, "shows/{0}/sentiments", id), cancellationToken);
 
+	/// <summary>Reports a problem with a show. Requires OAuth.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="reason">The reason.</param>
+	/// <param name="message">More detail.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task ReportAsync(string id, TraktReportReason reason, string? message = null, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Post(Required, "shows/{0}/report", id).WithBody(new TraktReport { Reason = reason, Message = message }), cancellationToken);
+
+	/// <summary>Gets a show's certifications in each country.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktCertificationEntry>> GetCertificationsAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktCertificationEntry>(TraktRequest.Get(None, "shows/{0}/certifications", id), cancellationToken);
+
+	/// <summary>Gets all seasons of a show.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="extended">Use <see cref="TraktExtended.Full" /> for details, and add <see cref="TraktExtended.Episodes" /> to include episodes.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<IReadOnlyList<TraktSeason>> GetSeasonsAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendListAsync<TraktSeason>(TraktRequest.Get(None, "shows/{0}/seasons", id).Extended(extended), cancellationToken);
+
+	/// <summary>Gets the next episode to air, or <c>null</c> if none is scheduled.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktEpisode?> GetNextEpisodeAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendOptionalAsync<TraktEpisode>(TraktRequest.Get(None, "shows/{0}/next_episode", id).Extended(extended), cancellationToken);
+
+	/// <summary>Gets the most recently aired episode, or <c>null</c> if none has aired.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktEpisode?> GetLastEpisodeAsync(string id, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendOptionalAsync<TraktEpisode>(TraktRequest.Get(None, "shows/{0}/last_episode", id).Extended(extended), cancellationToken);
+
+	/// <summary>Gets the signed-in user's collection progress for a show. Requires OAuth.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="includeHidden">Include seasons the user has hidden.</param>
+	/// <param name="includeSpecials">Include specials (season 0).</param>
+	/// <param name="countSpecials">Count specials in the totals.</param>
+	/// <param name="lastActivity">Base "last episode" on <c>aired</c> or <c>collected</c> order.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktShowProgress> GetCollectionProgressAsync(string id, bool? includeHidden = null, bool? includeSpecials = null, bool? countSpecials = null, string? lastActivity = null, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktShowProgress>(TraktRequest.Get(Required, "shows/{0}/progress/collection", id).Param("hidden", includeHidden).Param("specials", includeSpecials).Param("count_specials", countSpecials).Param("last_activity", lastActivity).Extended(extended), cancellationToken);
+
+	/// <summary>Gets the signed-in user's watched progress for a show. Requires OAuth.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="includeHidden">Include seasons the user has hidden.</param>
+	/// <param name="includeSpecials">Include specials (season 0).</param>
+	/// <param name="countSpecials">Count specials in the totals.</param>
+	/// <param name="includeStats">Include play and time stats.</param>
+	/// <param name="extended">Extra information to include.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task<TraktShowProgress> GetWatchedProgressAsync(string id, bool? includeHidden = null, bool? includeSpecials = null, bool? countSpecials = null, bool? includeStats = null, TraktExtended extended = TraktExtended.None, CancellationToken cancellationToken = default) =>
+		Http.SendAsync<TraktShowProgress>(TraktRequest.Get(Required, "shows/{0}/progress/watched", id).Param("hidden", includeHidden).Param("specials", includeSpecials).Param("count_specials", countSpecials).Param("include_stats", includeStats).Extended(extended), cancellationToken);
+
+	/// <summary>Resets the signed-in user's watched progress for a show, so they can rewatch it from the start. Requires OAuth and VIP.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="resetAt">When to reset from. Defaults to now.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <returns>When progress was reset.</returns>
+	public async Task<DateTimeOffset?> ResetWatchedProgressAsync(string id, DateTimeOffset? resetAt = null, CancellationToken cancellationToken = default) {
+		var result = await Http.SendAsync<TraktShowProgress?>(TraktRequest.Post(Required, "shows/{0}/progress/watched/reset", id).WithBody(new Dictionary<string, DateTimeOffset?> { ["reset_at"] = resetAt }), cancellationToken).ConfigureAwait(false);
+		return result?.ResetAt;
 	}
+
+	/// <summary>Undoes a reset of the signed-in user's watched progress for a show. Requires OAuth and VIP.</summary>
+	/// <param name="id">Trakt ID, Trakt slug or IMDb ID of the show.</param>
+	/// <param name="cancellationToken">Cancels the request.</param>
+	public Task UndoResetWatchedProgressAsync(string id, CancellationToken cancellationToken = default) =>
+		Http.SendAsync(TraktRequest.Delete(Required, "shows/{0}/progress/watched/reset", id), cancellationToken);
 
 }
