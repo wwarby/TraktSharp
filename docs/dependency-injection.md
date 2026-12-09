@@ -16,7 +16,7 @@ builder.Services.AddTraktClient(options => {
 });
 ```
 
-Keep the client secret out of source control, for example in user secrets or environment variables.
+Apps created since late 2026 have no client secret, so leave it out unless yours has one. If it does, keep it out of source control, for example in user secrets or environment variables.
 
 Every client gets its `HttpClient` from `IHttpClientFactory`, so connections are pooled and DNS changes are picked up. `AddTraktClient` returns the `IHttpClientBuilder`, so you can add your own handlers, such as logging or Polly policies:
 

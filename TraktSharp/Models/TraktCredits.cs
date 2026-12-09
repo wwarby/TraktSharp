@@ -34,6 +34,9 @@ public sealed class TraktCastMember : TraktObject {
 	/// <summary>Whether the person is a series regular (person show credits).</summary>
 	public bool? SeriesRegular { get; set; }
 
+	/// <summary>Billing order, from 0 for the top-billed cast member (show, season and episode credits).</summary>
+	public int? Order { get; set; }
+
 	/// <summary>The person (media credits).</summary>
 	public TraktPerson? Person { get; set; }
 

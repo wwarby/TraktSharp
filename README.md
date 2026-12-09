@@ -68,7 +68,6 @@ var token = await trakt.Authentication.PollDeviceTokenAsync(code);
 ```csharp
 var trakt = new TraktClient(new TraktClientOptions {
 	ClientId = "your-client-id",
-	ClientSecret = "your-client-secret",
 	RedirectUri = "myapp://callback"
 });
 
@@ -179,10 +178,10 @@ The tests check TraktSharp against `TraktSharp.Tests/Contracts/routes.txt` and `
 
 ### Live smoke test
 
-The unit tests run offline. To check TraktSharp against the real API, run the live smoke test with your API app's credentials. It calls every read-only method, refuses to send anything that could change your account, and writes `live-smoke-report.md` listing failures and any fields Trakt returns that TraktSharp doesn't model yet.
+The unit tests run offline. To check TraktSharp against the real API, run the live smoke test with your API app's Client ID. It calls every read-only method, refuses to send anything that could change your account, and writes `live-smoke-report.md` listing failures and any fields Trakt returns that TraktSharp doesn't model yet.
 
 ```
-export TRAKT_CLIENT_ID=... TRAKT_CLIENT_SECRET=...
+export TRAKT_CLIENT_ID=...   # and TRAKT_CLIENT_SECRET, only if your app has one
 dotnet run --project tools/TraktSharp.LiveSmoke -- --sign-in
 ```
 

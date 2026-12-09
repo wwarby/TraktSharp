@@ -324,6 +324,7 @@ public sealed class TraktLastActivities : TraktObject {
 	public TraktActivityTimes? Account { get; set; }
 	public TraktActivityTimes? SavedFilters { get; set; }
 	public TraktActivityTimes? Notes { get; set; }
+	public TraktActivityTimes? Recommendations { get; set; }
 #pragma warning restore CS1591
 
 }
@@ -350,6 +351,7 @@ public sealed class TraktActivityTimes : TraktObject {
 	public DateTimeOffset? FollowingAt { get; set; }
 	public DateTimeOffset? PendingAt { get; set; }
 	public DateTimeOffset? RequestedAt { get; set; }
+	public DateTimeOffset? RecommendationsAt { get; set; }
 #pragma warning restore CS1591
 
 }

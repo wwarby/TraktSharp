@@ -22,7 +22,11 @@ public sealed class ModelContractTests {
 
 	// Fields TraktSharp models that the current schemas no longer list, kept because older API responses still send them.
 	// issued_at is set by TraktSharp, not Trakt, so a saved device code knows when it expires.
-	private static readonly HashSet<string> KnownExtras = ["collected_episodes", "issued_at"];
+	// Fields the live API sends (seen by tools/TraktSharp.LiveSmoke) that Trakt's published schemas don't list yet.
+	private static readonly HashSet<string> KnownExtras = [
+		"collected_episodes", "issued_at", "recommendations_at", "order", "width", "height", "recent_count", "connection_count", "my_rating", "summary",
+		"original_title", "plex", "featured"
+	];
 
 	private static readonly HashSet<string> ContractFields = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Contracts", "fields.txt"))
 		.Where(l => l.Length > 0 && !l.StartsWith('#'))

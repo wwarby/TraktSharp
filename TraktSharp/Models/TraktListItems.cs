@@ -18,6 +18,9 @@ public sealed class TraktListItem : TraktObject {
 	/// <summary>The list owner's note on the item.</summary>
 	public string? Notes { get; set; }
 
+	/// <summary>The signed-in user's rating of the item, from 1 to 10, when the request is signed in and they rated it.</summary>
+	public int? MyRating { get; set; }
+
 	/// <summary>Why Trakt suggests removing the item, for watchlists.</summary>
 	public IReadOnlyList<TraktCleanupReason>? CleanupReasons { get; set; }
 

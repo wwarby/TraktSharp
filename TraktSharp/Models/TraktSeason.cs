@@ -27,6 +27,9 @@ public sealed class TraktSeason : TraktObject {
 	/// <summary>The title.</summary>
 	public string? Title { get; set; }
 
+	/// <summary>The title in the show's original language.</summary>
+	public string? OriginalTitle { get; set; }
+
 	/// <summary>A synopsis.</summary>
 	public string? Overview { get; set; }
 

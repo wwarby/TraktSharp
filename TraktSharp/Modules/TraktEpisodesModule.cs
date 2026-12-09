@@ -107,6 +107,7 @@ public sealed class TraktEpisodesModule : TraktModule {
 	/// <param name="links">Extra deep link types to include.</param>
 	/// <param name="includeStreamingRanks">Include streaming chart ranks.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyDictionary<string, TraktWatchNowCountry>> GetWatchNowAsync(string showId, int season, int episode, string? country = null, TraktWatchNowLinks links = TraktWatchNowLinks.None, bool includeStreamingRanks = false, CancellationToken cancellationToken = default) =>
 		TraktWatchNowModule.GetWatchNowAsync(Http, "shows/{0}/seasons/{1}/episodes/{2}/watchnow", new object[] { showId, season, episode }, country, links, includeStreamingRanks, cancellationToken);
 
@@ -126,6 +127,7 @@ public sealed class TraktEpisodesModule : TraktModule {
 	/// <param name="links">Extra deep link types to include.</param>
 	/// <param name="includeStreamingRanks">Include streaming chart ranks.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyDictionary<string, TraktWatchNowCountry>> GetWatchNowAsync(long episodeTraktId, string? country = null, TraktWatchNowLinks links = TraktWatchNowLinks.None, bool includeStreamingRanks = false, CancellationToken cancellationToken = default) =>
 		TraktWatchNowModule.GetWatchNowAsync(Http, "episodes/{0}/watchnow", new object[] { episodeTraktId }, country, links, includeStreamingRanks, cancellationToken);
 

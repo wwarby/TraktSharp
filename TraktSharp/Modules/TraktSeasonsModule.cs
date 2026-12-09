@@ -103,6 +103,7 @@ public sealed class TraktSeasonsModule : TraktModule {
 	/// <param name="season">The season number (0 for specials).</param>
 	/// <param name="country">A two-letter country code.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyDictionary<string, string>> GetJustWatchLinksAsync(string showId, int season, string country, CancellationToken cancellationToken = default) =>
 		Http.SendAsync<IReadOnlyDictionary<string, string>>(TraktRequest.Get(None, "shows/{0}/seasons/{1}/watchnow/justwatch_links/{2}", showId, season, country), cancellationToken);
 

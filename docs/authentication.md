@@ -2,7 +2,7 @@
 
 Most Trakt data is public and needs only your app's Client ID. Anything about a user (their history, ratings, lists, check-ins and scrobbles) needs them to sign in with OAuth. TraktSharp supports the three flows Trakt offers.
 
-First, create an API app at [app.trakt.tv/settings/apps/api](https://app.trakt.tv/settings/apps/api). Note its Client ID and Client Secret, and add every redirect URI your app will use.
+First, create an API app at [app.trakt.tv/settings/apps/api](https://app.trakt.tv/settings/apps/api). Note its Client ID and add every redirect URI your app will use. Apps created since late 2026 get only a Client ID: Trakt has deprecated the client secret in favour of PKCE, and recommends sending it, if you have one, only from your own server.
 
 ## Which flow?
 
@@ -35,7 +35,6 @@ The user signs in on trakt.tv in a browser, and Trakt redirects back to your app
 ```csharp
 using var trakt = new TraktClient(new TraktClientOptions {
 	ClientId = "client-id",
-	ClientSecret = "client-secret",
 	RedirectUri = "http://127.0.0.1:5123/callback"
 });
 
@@ -107,4 +106,4 @@ This revokes the token on Trakt and clears it from the client, which raises `Acc
 
 ## Public clients
 
-Mobile and desktop apps can't keep a secret. If your Trakt app is set up as a public client, leave `ClientSecret` empty and use PKCE: TraktSharp sends the verifier instead of the secret.
+Mobile and desktop apps can't keep a secret, and new Trakt apps don't have one. Leave `ClientSecret` empty and use PKCE or the device flow: TraktSharp sends the PKCE verifier instead of a secret, and leaves `client_secret` out of every request when it isn't set. Set `ClientSecret` only for an older app that has one, and only in code that runs on your own server.

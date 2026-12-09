@@ -15,7 +15,7 @@ When Trakt returns an error, TraktSharp throws a subclass of `TraktException`. E
 |---|---|---|
 | 400 | `TraktBadRequestException` | The request couldn't be parsed |
 | 401 | `TraktUnauthorizedException` | No token, or the token was revoked and couldn't be refreshed |
-| 403 | `TraktForbiddenException` | The Client ID is wrong, or the user hasn't approved your app |
+| 403 | `TraktForbiddenException` | The Client ID is wrong, the user hasn't approved your app, or the method is a Limited Access one your app isn't entitled to (see below) |
 | 404 | `TraktNotFoundException` | The movie, user, list or other item doesn't exist |
 | 405 | `TraktMethodNotFoundException` | |
 | 409 | `TraktConflictException` | Already checked in (`ExpiresAt` says until when), or already scrobbled |
@@ -26,6 +26,10 @@ When Trakt returns an error, TraktSharp throws a subclass of `TraktException`. E
 | 426 | `TraktVipRequiredException` | The method needs Trakt VIP. Send the user to `UpgradeUri` |
 | 429 | `TraktRateLimitExceededException` | Still rate limited after retrying. `RetryAfter` and `RateLimit` give the details |
 | 5xx | `TraktServerException` | Trakt is down or overloaded |
+
+### Limited Access methods
+
+Trakt serves some endpoints only to [Premium](https://developer.trakt.tv/docs/premium) or specially approved API apps, and answers `403` to everyone else. In TraktSharp these are the awards methods, the watch-now and JustWatch methods, and `Users.GetSocialActivityAsync`. Their XML docs say "Limited Access", so your IDE shows it.
 
 Problems that happen before a request is sent throw the usual .NET exceptions: `ArgumentException` for arguments that can't make a valid request (an empty search query, progress over 100), and `InvalidOperationException` for a method that needs a signed-in user when there isn't one.
 

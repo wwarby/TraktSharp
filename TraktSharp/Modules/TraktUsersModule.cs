@@ -132,6 +132,8 @@ public sealed class TraktUsersModule : TraktModule {
 	/// <param name="page">Page number, from 1.</param>
 	/// <param name="limit">Items per page.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Trakt has retired saved filters: the API now answers <c>410 Gone</c> with the error <c>saved_filters_retired</c>.</remarks>
+	[Obsolete("Trakt has retired saved filters; the API answers 410 Gone (saved_filters_retired). Use smart lists instead.")]
 	public Task<TraktPagedList<TraktSavedFilter>> GetSavedFiltersAsync(TraktFilterSection section, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
 		Http.SendPagedAsync<TraktSavedFilter>(TraktRequest.Get(Required, "users/saved_filters/{0}", section).Page(page, limit), cancellationToken);
 
@@ -167,6 +169,7 @@ public sealed class TraktUsersModule : TraktModule {
 	/// <param name="page">Page number, from 1.</param>
 	/// <param name="limit">Items per page.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<TraktPagedList<TraktSocialActivity>> GetSocialActivityAsync(string id, TraktSocialType type = TraktSocialType.Following, TraktExtended extended = TraktExtended.None, TraktMediaFilters? filters = null, int? page = null, int? limit = null, CancellationToken cancellationToken = default) =>
 		Http.SendPagedAsync<TraktSocialActivity>(TraktRequest.Get(Optional, "users/{0}/{1}/activities", id, type).Extended(extended).Filters(filters).Page(page, limit), cancellationToken);
 
@@ -257,10 +260,11 @@ public sealed class TraktUsersModule : TraktModule {
 
 	/// <summary>Gets a user's year-in-review persona.</summary>
 	/// <param name="id">The user's slug, or <c>me</c> for the signed-in user.</param>
-	/// <param name="year">The year.</param>
+	/// <param name="year">The year, 2026 or later. Personas are not available for earlier years.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <exception cref="ArgumentOutOfRangeException"><paramref name="year" /> is before 2026.</exception>
 	public Task<TraktYearInReviewPersona> GetYearInReviewPersonaAsync(string id, int year, CancellationToken cancellationToken = default) =>
-		Http.SendAsync<TraktYearInReviewPersona>(TraktRequest.Get(Optional, "users/{0}/yir/{1}/persona", id, year), cancellationToken);
+		year < 2026 ? throw new ArgumentOutOfRangeException(nameof(year), year, "Year-in-review personas start in 2026.") : Http.SendAsync<TraktYearInReviewPersona>(TraktRequest.Get(Optional, "users/{0}/yir/{1}/persona", id, year), cancellationToken);
 
 	#endregion
 
