@@ -3,7 +3,7 @@
 A complete, modern .NET client for the [Trakt API](https://developer.trakt.tv). It covers every public endpoint, including movies, shows, sync, scrobbling, lists and sign-in.
 
 [![CI](https://github.com/wwarby/TraktSharp/actions/workflows/ci.yml/badge.svg)](https://github.com/wwarby/TraktSharp/actions/workflows/ci.yml)
-[![NuGet](https://img.shields.io/nuget/v/TraktSharp.svg)](https://www.nuget.org/packages/TraktSharp)
+[![NuGet](https://img.shields.io/nuget/v/TraktSharp.NetStandard2.svg)](https://www.nuget.org/packages/TraktSharp.NetStandard2)
 
 TraktSharp is not affiliated with Trakt. Please don't contact Trakt for support with this library.
 
@@ -13,17 +13,19 @@ TraktSharp is not affiliated with Trakt. Please don't contact Trakt for support 
 - **Sign-in done right.** Authorization code with PKCE and state checks, the device flow for TVs and command-line tools, and tokens that refresh automatically, with an event you can use to save them.
 - **Resilient.** It retries rate limits (using `Retry-After`) and transient server errors with backoff. Every error status has a typed exception carrying the details you need.
 - **Modern .NET.** Async with cancellation throughout, a single pooled `HttpClient` (or your own), System.Text.Json, nullable annotations and XML docs. Targets .NET Standard 2.0 and .NET 10.
-- **Dependency injection.** `TraktSharp.Extensions.DependencyInjection` registers clients with `IHttpClientFactory` for ASP.NET Core and worker apps.
+- **Dependency injection.** `TraktSharp.NetStandard2.Extensions.DependencyInjection` registers clients with `IHttpClientFactory` for ASP.NET Core and worker apps.
 - **Tested against Trakt's own contracts.** About 1,000 tests check every route, query parameter and model field name against Trakt's official API definitions.
 - **Paging that works.** Paged results tell you the page, page count and item count, and `TraktPaging` can walk every page for you.
 
 ## Install
 
 ```
-dotnet add package TraktSharp
+dotnet add package TraktSharp.NetStandard2
 ```
 
-For ASP.NET Core and other apps that use dependency injection, also add `TraktSharp.Extensions.DependencyInjection`. See [the guide](docs/dependency-injection.md).
+The package ID keeps its old name so existing users get the update, but it targets .NET Standard 2.0 and .NET 10. (The plain `TraktSharp` ID on NuGet is a different, unrelated library.)
+
+For ASP.NET Core and other apps that use dependency injection, also add `TraktSharp.NetStandard2.Extensions.DependencyInjection`. See [the guide](docs/dependency-injection.md).
 
 ## Guides
 

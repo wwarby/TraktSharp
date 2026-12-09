@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write # NuGet trusted publishing: exchange GitHub's OIDC token for a short-lived NuGet API key
 
 jobs:
   publish:
@@ -33,5 +34,12 @@ jobs:
           dotnet pack TraktSharp/TraktSharp.csproj --configuration Release --no-build --output artifacts
           dotnet pack TraktSharp.Extensions.DependencyInjection/TraktSharp.Extensions.DependencyInjection.csproj --configuration Release --no-build --output artifacts
 
+      # No stored API key: nuget.org has a trusted publishing policy for this repository and workflow file.
+      - name: Log in to NuGet
+        uses: NuGet/login@v1
+        id: nuget
+        with:
+          user: williamwarby
+
       - name: Push to NuGet
-        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ steps.nuget.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
