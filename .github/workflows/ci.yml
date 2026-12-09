@@ -28,7 +28,9 @@ jobs:
         run: dotnet test TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-build
 
       - name: Pack
-        run: dotnet pack TraktSharp/TraktSharp.csproj --configuration Release --no-build --output artifacts
+        run: |
+          dotnet pack TraktSharp/TraktSharp.csproj --configuration Release --no-build --output artifacts
+          dotnet pack TraktSharp.Extensions.DependencyInjection/TraktSharp.Extensions.DependencyInjection.csproj --configuration Release --no-build --output artifacts
 
       - uses: actions/upload-artifact@v7
         with:

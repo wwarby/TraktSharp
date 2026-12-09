@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Trakt API support
+    url: https://developer.trakt.tv
+    about: For questions about the Trakt API itself, rather than this library.

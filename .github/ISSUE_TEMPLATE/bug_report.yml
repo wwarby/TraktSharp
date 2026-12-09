@@ -1,0 +1,31 @@
+name: Bug report
+description: Something in TraktSharp doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you called, what you expected, and what happened instead. Include the exception and its ResponseBody if there was one.
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: Code to reproduce it
+      render: csharp
+  - type: input
+    id: version
+    attributes:
+      label: TraktSharp version
+      placeholder: "1.0.0"
+    validations:
+      required: true
+  - type: input
+    id: runtime
+    attributes:
+      label: .NET version and OS
+      placeholder: ".NET 10 on Windows 11"
+  - type: markdown
+    attributes:
+      value: Please remove client secrets and access tokens before posting.

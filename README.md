@@ -1,6 +1,6 @@
 # TraktSharp
 
-A complete, modern .NET client for the [Trakt API](https://trakt.docs.apiary.io). It covers every public endpoint, including movies, shows, sync, scrobbling, lists and sign-in.
+A complete, modern .NET client for the [Trakt API](https://developer.trakt.tv). It covers every public endpoint, including movies, shows, sync, scrobbling, lists and sign-in.
 
 [![CI](https://github.com/wwarby/TraktSharp/actions/workflows/ci.yml/badge.svg)](https://github.com/wwarby/TraktSharp/actions/workflows/ci.yml)
 [![NuGet](https://img.shields.io/nuget/v/TraktSharp.svg)](https://www.nuget.org/packages/TraktSharp)
@@ -13,6 +13,8 @@ TraktSharp is not affiliated with Trakt. Please don't contact Trakt for support 
 - **Sign-in done right.** Authorization code with PKCE and state checks, the device flow for TVs and command-line tools, and tokens that refresh automatically, with an event you can use to save them.
 - **Resilient.** It retries rate limits (using `Retry-After`) and transient server errors with backoff. Every error status has a typed exception carrying the details you need.
 - **Modern .NET.** Async with cancellation throughout, a single pooled `HttpClient` (or your own), System.Text.Json, nullable annotations and XML docs. Targets .NET Standard 2.0 and .NET 10.
+- **Dependency injection.** `TraktSharp.Extensions.DependencyInjection` registers clients with `IHttpClientFactory` for ASP.NET Core and worker apps.
+- **Tested against Trakt's own contracts.** About 1,000 tests check every route, query parameter and model field name against Trakt's official API definitions.
 - **Paging that works.** Paged results tell you the page, page count and item count, and `TraktPaging` can walk every page for you.
 
 ## Install
@@ -20,6 +22,18 @@ TraktSharp is not affiliated with Trakt. Please don't contact Trakt for support 
 ```
 dotnet add package TraktSharp
 ```
+
+For ASP.NET Core and other apps that use dependency injection, also add `TraktSharp.Extensions.DependencyInjection`. See [the guide](docs/dependency-injection.md).
+
+## Guides
+
+- [Signing in](docs/authentication.md)
+- [Syncing a user's library](docs/syncing.md)
+- [Scrobbling and check-ins](docs/scrobbling.md)
+- [Errors, rate limits and retries](docs/errors-and-limits.md)
+- [Images](docs/images.md)
+- [Dependency injection](docs/dependency-injection.md)
+- [Migrating from 0.x](docs/migrating-from-0.x.md)
 
 ## Quick start
 
@@ -142,7 +156,7 @@ To use `IHttpClientFactory`, a proxy or your own handlers, pass an `HttpClient` 
 
 ## Upgrading from 0.x
 
-1.0 is a rewrite, and most code needs small changes:
+1.0 is a rewrite, and most code needs small changes. [Migrating from 0.x](docs/migrating-from-0.x.md) lists every renamed method. In short:
 
 - Every method is async, ends in `Async`, and takes a `CancellationToken`.
 - Results are plain models in `TraktSharp.Models`. Paged results are `TraktPagedList<T>`.
@@ -150,12 +164,18 @@ To use `IHttpClientFactory`, a proxy or your own handlers, pass an `HttpClient` 
 - Newtonsoft.Json is gone. Models use System.Text.Json, and any fields Trakt adds later appear in `AdditionalData`.
 - The WPF example has been replaced by a cross-platform console sample.
 
+## What's not included
+
+A few endpoints in Trakt's API definitions exist only for Trakt's own apps and website, so TraktSharp leaves them out: Younify streaming connections, the Trakt team page, media-server sync jobs (`users/syncs`), smart list drafts, recording recent searches, and the month and year in review pages (the year in review persona is included). Everything else is covered. If you need one of these, open an issue.
+
 ## Building
 
 ```
 dotnet build TraktSharp.slnx
 dotnet test TraktSharp.Tests
 ```
+
+The tests check TraktSharp against `TraktSharp.Tests/Contracts/routes.txt` and `fields.txt`, which come from [Trakt's API definitions](https://github.com/trakt/trakt-api). When Trakt changes its API, refresh them with `tools/contracts/update.sh <path to a trakt-api clone>` and fix whatever the tests report. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ### Live smoke test
 
