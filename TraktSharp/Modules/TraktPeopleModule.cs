@@ -48,6 +48,7 @@ public sealed class TraktPeopleModule : TraktModule {
 	/// <summary>Gets the awards and nominations a person has received.</summary>
 	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyList<TraktAward>> GetAwardsAsync(string id, CancellationToken cancellationToken = default) =>
 		Http.SendListAsync<TraktAward>(TraktRequest.Get(None, "people/{0}/awards", id), cancellationToken);
 

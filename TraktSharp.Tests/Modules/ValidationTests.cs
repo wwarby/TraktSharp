@@ -27,6 +27,9 @@ public sealed class ValidationTests {
 	}
 
 	[TestMethod]
+	public Task YearInReviewPersonaStartsIn2026() => ShouldThrow<ArgumentOutOfRangeException>(() => _client.Users.GetYearInReviewPersonaAsync("me", 2025));
+
+	[TestMethod]
 	public Task SearchNeedsAQuery() => ShouldThrow<ArgumentException>(() => _client.Search.SearchAsync(" "));
 
 	[TestMethod]

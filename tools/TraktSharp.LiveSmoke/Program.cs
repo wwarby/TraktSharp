@@ -6,7 +6,7 @@
 // It never changes anything on your Trakt account: a guard handler refuses every request that is not a GET, apart from
 // the OAuth device-flow calls used to sign in.
 //
-//   TRAKT_CLIENT_ID=... TRAKT_CLIENT_SECRET=... dotnet run --project tools/TraktSharp.LiveSmoke -- [--sign-in] [--report path.md]
+//   TRAKT_CLIENT_ID=... [TRAKT_CLIENT_SECRET=...] dotnet run --project tools/TraktSharp.LiveSmoke -- [--sign-in] [--report path.md]
 //
 // Without --sign-in (and without a saved token) only public methods are tested. With --sign-in the tool shows a device
 // code to approve at trakt.tv/activate, saves the token to ~/.traktsharp/smoke-token.json and tests the signed-in
@@ -33,15 +33,15 @@ var only = args.SkipWhile(a => a != "--only").Skip(1).FirstOrDefault();
 if (args.Contains("--self-test")) {
 	// Checks the unmapped-field finder against a hand-written response.
 	var found = new SortedSet<string>(StringComparer.Ordinal);
-	using var doc = JsonDocument.Parse("[{\"watchers\":1,\"brand_new\":2,\"movie\":{\"title\":\"x\",\"ids\":{\"trakt\":1,\"newid\":3},\"surprise\":{}}}]");
-	UnmappedFields.Walk(doc.RootElement, typeof(TraktPagedList<TraktChartItem>), "$", found);
+	var sample = JsonSerializer.Deserialize<List<TraktChartItem>>("[{\"watchers\":1,\"brand_new\":2,\"movie\":{\"title\":\"x\",\"ids\":{\"trakt\":1,\"newid\":3},\"surprise\":{}}}]", TraktJson.Options);
+	UnmappedFields.Collect(sample, "$", found, new HashSet<object>(ReferenceEqualityComparer.Instance));
 	Console.WriteLine(string.Join(", ", found));
 	return found.SetEquals(["[].brand_new", "[].movie.ids.newid", "[].movie.surprise"]) ? 0 : 3;
 }
 
 var clientId = Environment.GetEnvironmentVariable("TRAKT_CLIENT_ID");
 if (string.IsNullOrWhiteSpace(clientId)) {
-	Console.Error.WriteLine("Set TRAKT_CLIENT_ID (and TRAKT_CLIENT_SECRET for --sign-in) to your Trakt API app's credentials.");
+	Console.Error.WriteLine("Set TRAKT_CLIENT_ID to your Trakt API app's Client ID (and TRAKT_CLIENT_SECRET only if the app has one).");
 	return 1;
 }
 
@@ -113,16 +113,21 @@ foreach (var m in gets.Where(m => only == null || m.Name.Contains(only, StringCo
 		continue;
 	}
 
+	if (m.Info.GetCustomAttribute<ObsoleteAttribute>() is { } obsolete) {
+		results.Add(new Result(m.Name, "skipped", $"obsolete: {obsolete.Message}", null, []));
+		continue;
+	}
+
 	lastBody = null;
 	lastUrl = null;
 	try {
 		var task = (Task) m.Info.Invoke(m.Instance(trakt), args2)!;
 		await task;
-		var resultType = m.Info.ReturnType.IsGenericType ? m.Info.ReturnType.GetGenericArguments()[0] : null;
 		var unmapped = new SortedSet<string>(StringComparer.Ordinal);
-		if (resultType != null && !string.IsNullOrWhiteSpace(lastBody)) {
-			using var doc = JsonDocument.Parse(lastBody);
-			UnmappedFields.Walk(doc.RootElement, resultType, "$", unmapped);
+		if (m.Info.ReturnType.IsGenericType) {
+			// Look at what the library actually produced: any field it didn't map lands in a TraktObject's AdditionalData.
+			var result = task.GetType().GetProperty("Result")!.GetValue(task);
+			UnmappedFields.Collect(result, "$", unmapped, new HashSet<object>(ReferenceEqualityComparer.Instance));
 		}
 
 		results.Add(new Result(m.Name, "ok", null, lastUrl, unmapped));
@@ -133,6 +138,7 @@ foreach (var m in gets.Where(m => only == null || m.Name.Contains(only, StringCo
 			InvalidOperationException when !authed && inner.Message.Contains("signed-in", StringComparison.Ordinal) => ("skipped", "needs sign-in"),
 			TraktUnauthorizedException when !authed => ("skipped", "needs sign-in"),
 			TraktVipRequiredException => ("skipped", "VIP only"),
+			TraktForbiddenException when IsLimitedAccess(m.Info) => ("skipped", "Limited Access endpoint: this API app isn't entitled to it (403)"),
 			TraktException te => ("FAIL", $"HTTP {(int) te.StatusCode} {te.Error} {te.ErrorDescription} {Trim(te.ResponseBody)}".Trim()),
 			_ => ("FAIL", $"{inner.GetType().Name}: {inner.Message}")
 		};
@@ -158,6 +164,8 @@ File.WriteAllText(reportPath, sb.ToString());
 Console.WriteLine();
 Console.WriteLine($"Report written to {Path.GetFullPath(reportPath)}");
 return results.Any(r => r.Status == "FAIL") ? 2 : 0;
+
+static bool IsLimitedAccess(MethodInfo info) => TraktSharp.LiveSmoke.LimitedAccess.Methods.Value.Contains(info);
 
 static string Trim(string? s) => s == null ? string.Empty : s.Length > 200 ? s[..200] + "..." : s;
 
@@ -189,6 +197,31 @@ static List<ModuleMethod> ProbeMethods() {
 }
 
 namespace TraktSharp.LiveSmoke {
+
+	// Methods whose XML docs say Trakt limits access to them (403 for most apps), read from TraktSharp.xml.
+	internal static class LimitedAccess {
+		public static readonly Lazy<HashSet<MethodInfo>> Methods = new(() => {
+			var set = new HashSet<MethodInfo>();
+			var xmlPath = Path.ChangeExtension(typeof(TraktClient).Assembly.Location, ".xml");
+			if (!File.Exists(xmlPath)) {
+				return set;
+			}
+
+			var limited = System.Xml.Linq.XDocument.Load(xmlPath).Descendants("member")
+				.Where(e => (e.Element("remarks")?.Value ?? string.Empty).Contains("Limited Access", StringComparison.Ordinal))
+				.Select(e => (string) e.Attribute("name")!)
+				.ToHashSet(StringComparer.Ordinal);
+			foreach (var type in typeof(TraktClient).Assembly.GetExportedTypes().Where(t => typeof(TraktModule).IsAssignableFrom(t))) {
+				foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)) {
+					if (limited.Any(n => n.StartsWith($"M:{type.FullName}.{method.Name}", StringComparison.Ordinal))) {
+						set.Add(method);
+					}
+				}
+			}
+
+			return set;
+		});
+	}
 
 	internal sealed record ModuleMethod(string Module, string Name, MethodInfo Info, string HttpMethod, Func<TraktClient, object> Instance);
 
@@ -222,60 +255,43 @@ namespace TraktSharp.LiveSmoke {
 
 	}
 
-	/// <summary>Finds JSON fields in a response that the target .NET type has no property for.</summary>
+	/// <summary>Finds JSON fields in a response that TraktSharp has no property for.</summary>
 	internal static class UnmappedFields {
 
-		public static void Walk(JsonElement element, Type type, string path, ISet<string> unmapped, int depth = 0) {
-			if (depth > 12 || element.ValueKind == JsonValueKind.Null) {
+		/// <summary>Collects the fields that ended up in <see cref="TraktObject.AdditionalData" /> anywhere in a result.</summary>
+		public static void Collect(object? value, string path, ISet<string> unmapped, ISet<object> seen, int depth = 0) {
+			if (value == null || depth > 12 || value is string || value is JsonElement || value.GetType().IsPrimitive || value.GetType().IsEnum || value.GetType().IsValueType) {
 				return;
 			}
 
-			type = Nullable.GetUnderlyingType(type) ?? type;
-			if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(TraktPagedList<>)) {
-				type = typeof(List<>).MakeGenericType(type.GetGenericArguments()[0]);
-			}
-
-			if (type.IsAbstract && type.IsGenericType) {
-				var def = type.GetGenericTypeDefinition();
-				if (def == typeof(IReadOnlyList<>) || def == typeof(IEnumerable<>) || def == typeof(IReadOnlyCollection<>)) {
-					type = typeof(List<>).MakeGenericType(type.GetGenericArguments()[0]);
-				} else if (def == typeof(IReadOnlyDictionary<,>) || def == typeof(IDictionary<,>)) {
-					type = typeof(Dictionary<,>).MakeGenericType(type.GetGenericArguments());
-				}
-			}
-
-			if (type == typeof(object) || type == typeof(JsonElement) || type.IsAbstract) {
+			if (!seen.Add(value)) {
 				return;
 			}
 
-			JsonTypeInfo info;
-			try {
-				info = TraktJson.Options.GetTypeInfo(type);
-			} catch (NotSupportedException) {
-				return;
-			}
+			switch (value) {
+				case TraktObject obj:
+					foreach (var key in obj.AdditionalData?.Keys ?? []) {
+						unmapped.Add($"{Shorten(path)}.{key}");
+					}
 
-			switch (info.Kind) {
-				case JsonTypeInfoKind.Object when element.ValueKind == JsonValueKind.Object:
-					var props = info.Properties.Where(p => !p.IsExtensionData).ToDictionary(p => p.Name, StringComparer.Ordinal);
-					foreach (var field in element.EnumerateObject()) {
-						if (props.TryGetValue(field.Name, out var prop)) {
-							Walk(field.Value, prop.PropertyType, $"{path}.{field.Name}", unmapped, depth + 1);
-						} else {
-							unmapped.Add($"{Shorten(path)}.{field.Name}");
+					foreach (var prop in obj.GetType().GetProperties(BindingFlags.Public | BindingFlags.Instance)) {
+						if (prop.Name == nameof(TraktObject.AdditionalData) || prop.GetIndexParameters().Length > 0 || prop.GetCustomAttribute<System.Text.Json.Serialization.JsonIgnoreAttribute>() != null) {
+							continue;
 						}
+
+						Collect(prop.GetValue(obj), $"{path}.{JsonNamingPolicy.SnakeCaseLower.ConvertName(prop.Name)}", unmapped, seen, depth + 1);
 					}
 
 					break;
-				case JsonTypeInfoKind.Enumerable when element.ValueKind == JsonValueKind.Array && info.ElementType != null:
-					foreach (var item in element.EnumerateArray().Take(25)) {
-						Walk(item, info.ElementType, $"{path}[]", unmapped, depth + 1);
+				case System.Collections.IDictionary dict:
+					foreach (System.Collections.DictionaryEntry entry in dict) {
+						Collect(entry.Value, $"{path}{{}}", unmapped, seen, depth + 1);
 					}
 
 					break;
-				case JsonTypeInfoKind.Dictionary when element.ValueKind == JsonValueKind.Object && info.ElementType != null:
-					foreach (var field in element.EnumerateObject().Take(25)) {
-						Walk(field.Value, info.ElementType, $"{path}{{}}", unmapped, depth + 1);
+				case System.Collections.IEnumerable items:
+					foreach (var item in items.Cast<object?>().Take(25)) {
+						Collect(item, $"{path}[]", unmapped, seen, depth + 1);
 					}
 
 					break;
@@ -354,6 +370,7 @@ namespace TraktSharp.LiveSmoke {
 				case "query" when !p.HasDefaultValue: return "tron";
 				case "idType": return TraktIdType.Imdb;
 				case "target" when type == typeof(TraktCalendarTarget): return _authed ? TraktCalendarTarget.My : TraktCalendarTarget.All;
+				case "year" when p.Member.Name.Contains("Persona", StringComparison.Ordinal): return DateTime.UtcNow.Year; // Personas start in 2026.
 				case "year": return DateTime.UtcNow.Year - 1;
 				case "listId": return Found("userListId") ?? Missing.Value;
 				case "country" when !p.HasDefaultValue: return "us";

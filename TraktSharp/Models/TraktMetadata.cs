@@ -66,6 +66,9 @@ public sealed class TraktStudio : TraktObject {
 	/// <summary>Identifiers.</summary>
 	public TraktListIds? Ids { get; set; }
 
+	/// <summary>Logos.</summary>
+	public TraktImages? Images { get; set; }
+
 }
 
 /// <summary>A video (trailer, clip, featurette and so on).</summary>

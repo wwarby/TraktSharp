@@ -180,6 +180,22 @@ public sealed class AuthenticationEdgeTests {
 	}
 
 	[TestMethod]
+	public async Task NoClientSecretIsSentWhenTheAppHasNone() {
+		// Trakt no longer issues client secrets to new apps, so every OAuth call must work with only a Client ID.
+		var handler = new FakeTraktHandler().RespondJson(TokenJson).RespondJson(TokenJson).RespondJson(TokenJson);
+		using var client = TestClient.Create(handler, o => o.ClientSecret = null);
+
+		await client.Authentication.PollDeviceTokenAsync(new TraktDeviceCode { DeviceCode = "dev", ExpiresIn = 600, Interval = 1 });
+		handler.LastRequest.Body.Should().Contain("\"code\":\"dev\"").And.NotContain("client_secret");
+
+		await client.Authentication.RefreshAccessTokenAsync();
+		handler.LastRequest.Body.Should().Contain("\"grant_type\":\"refresh_token\"").And.NotContain("client_secret");
+
+		await client.Authentication.RevokeAccessTokenAsync();
+		handler.LastRequest.Body.Should().NotContain("client_secret");
+	}
+
+	[TestMethod]
 	public void TokenExpiryHelpers() {
 		var token = TestClient.Token(expiresIn: 3600, createdAt: DateTimeOffset.UtcNow.AddMinutes(-50));
 

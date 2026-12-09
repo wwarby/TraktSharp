@@ -213,6 +213,7 @@ public sealed class TraktMoviesModule : TraktModule {
 	/// <param name="links">Extra deep link types to include.</param>
 	/// <param name="includeStreamingRanks">Include streaming chart ranks.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyDictionary<string, TraktWatchNowCountry>> GetWatchNowAsync(string id, string? country = null, TraktWatchNowLinks links = TraktWatchNowLinks.None, bool includeStreamingRanks = false, CancellationToken cancellationToken = default) =>
 		TraktWatchNowModule.GetWatchNowAsync(Http, "movies/{0}/watchnow", new object[] { id }, country, links, includeStreamingRanks, cancellationToken);
 
@@ -220,18 +221,21 @@ public sealed class TraktMoviesModule : TraktModule {
 	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
 	/// <param name="country">A two-letter country code.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyDictionary<string, string>> GetJustWatchLinksAsync(string id, string country, CancellationToken cancellationToken = default) =>
 		Http.SendAsync<IReadOnlyDictionary<string, string>>(TraktRequest.Get(None, "movies/{0}/watchnow/justwatch_links/{1}", id, country), cancellationToken);
 
 	/// <summary>Asks Trakt to refresh a movie's JustWatch data. Requires OAuth and VIP.</summary>
 	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task RefreshJustWatchAsync(string id, CancellationToken cancellationToken = default) =>
 		Http.SendAsync(TraktRequest.Post(Required, "movies/{0}/refresh/justwatch", id), cancellationToken);
 
 	/// <summary>Gets award nominations and wins for a movie.</summary>
 	/// <param name="id">Trakt ID, Trakt slug or IMDb ID.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyList<TraktAward>> GetAwardsAsync(string id, CancellationToken cancellationToken = default) =>
 		Http.SendListAsync<TraktAward>(TraktRequest.Get(None, "movies/{0}/awards", id), cancellationToken);
 

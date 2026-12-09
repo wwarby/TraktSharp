@@ -15,6 +15,7 @@ public sealed class TraktWatchNowModule : TraktModule {
 	/// <summary>Gets streaming services, grouped by country code.</summary>
 	/// <param name="country">A two-letter country code, or <c>null</c> for all countries.</param>
 	/// <param name="cancellationToken">Cancels the request.</param>
+	/// <remarks>Limited Access: Trakt only serves this to Premium or specially approved API apps. Other apps get a <see cref="TraktSharp.Exceptions.TraktForbiddenException" />.</remarks>
 	public Task<IReadOnlyDictionary<string, IReadOnlyList<TraktWatchNowSource>>> GetSourcesAsync(string? country = null, CancellationToken cancellationToken = default) =>
 		Http.SendAsync<IReadOnlyDictionary<string, IReadOnlyList<TraktWatchNowSource>>>(country == null ? TraktRequest.Get(None, "watchnow/sources") : TraktRequest.Get(None, "watchnow/sources/{0}", country), cancellationToken);
 

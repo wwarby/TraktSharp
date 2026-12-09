@@ -85,7 +85,7 @@ public sealed class RouteCoverageTests {
 		return type switch {
 			_ when parameter.Name is "id" or "itemId" && method.Contains("History", StringComparison.Ordinal) => null,
 			_ when type == typeof(string) => parameter.Name is "sortBy" ? "rank" : "x",
-			_ when type == typeof(int) => 2,
+			_ when type == typeof(int) => parameter.Name == "year" ? 2026 : 2,
 			_ when type == typeof(long) => 2L,
 			_ when type == typeof(bool) => true,
 			_ when type == typeof(DateTimeOffset) => new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
@@ -159,7 +159,7 @@ public sealed class RouteCoverageTests {
 				"type" => "all",
 				_ => "sample-1"
 			},
-			_ when type == typeof(long) || type == typeof(int) => parameter.Name == "days" ? 7 : type == typeof(long) ? (object) 1L : 1,
+			_ when type == typeof(long) || type == typeof(int) => parameter.Name switch { "days" => 7, "year" => 2026, _ => type == typeof(long) ? (object) 1L : 1 },
 			_ when type == typeof(double) => 50d,
 			_ when type == typeof(bool) => false,
 			_ when type == typeof(DateTime) => new DateTime(2026, 1, 1),

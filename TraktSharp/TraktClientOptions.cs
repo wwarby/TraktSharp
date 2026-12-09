@@ -12,7 +12,11 @@ public sealed class TraktClientOptions {
 	/// <summary>Your app's Client ID, from <c>https://app.trakt.tv/settings/apps/api</c>. Sent with every request as <c>trakt-api-key</c>.</summary>
 	public string ClientId { get; set; } = string.Empty;
 
-	/// <summary>Your app's Client Secret. Needed to exchange or refresh tokens, except for public clients using PKCE.</summary>
+	/// <summary>
+	///     Your app's Client Secret, if it has one. Trakt has deprecated client secrets in favour of PKCE and no longer issues
+	///     them to new apps; when this is null, TraktSharp leaves <c>client_secret</c> out of every request. Only set it in code
+	///     that runs on your own server.
+	/// </summary>
 	public string? ClientSecret { get; set; }
 
 	/// <summary>The redirect URI registered for your app. Defaults to <see cref="OutOfBandRedirectUri" />.</summary>

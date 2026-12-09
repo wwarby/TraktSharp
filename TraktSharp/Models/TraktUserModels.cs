@@ -376,6 +376,12 @@ public sealed class TraktUserLimits : TraktObject {
 	public TraktLimit? List { get; set; }
 	public TraktLimit? Watchlist { get; set; }
 	public TraktLimit? Favorites { get; set; }
+	public TraktLimit? Search { get; set; }
+	public TraktLimit? Collection { get; set; }
+	public TraktLimit? Notes { get; set; }
+	public TraktLimit? SavedFilters { get; set; }
+	public TraktLimit? Streaming { get; set; }
+	public TraktLimit? Recommendations { get; set; }
 #pragma warning restore CS1591
 
 }
@@ -383,11 +389,17 @@ public sealed class TraktUserLimits : TraktObject {
 /// <summary>A limit.</summary>
 public sealed class TraktLimit : TraktObject {
 
-	/// <summary>Maximum number of lists.</summary>
+	/// <summary>Maximum number of things (lists, saved filters and so on).</summary>
 	public int? Count { get; set; }
 
-	/// <summary>Maximum items per list.</summary>
+	/// <summary>Maximum number of items (per list, or in the watchlist, collection and so on).</summary>
 	public int? ItemCount { get; set; }
+
+	/// <summary>Maximum number of recent searches kept (search limit).</summary>
+	public int? RecentCount { get; set; }
+
+	/// <summary>Maximum number of connected streaming services (streaming limit).</summary>
+	public int? ConnectionCount { get; set; }
 
 }
 

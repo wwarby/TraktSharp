@@ -36,6 +36,9 @@ public sealed class TraktNetwork : TraktObject {
 	/// <summary>Two-letter country code.</summary>
 	public string? Country { get; set; }
 
+	/// <summary>Identifiers.</summary>
+	public TraktListIds? Ids { get; set; }
+
 }
 
 /// <summary>A certification (age rating).</summary>

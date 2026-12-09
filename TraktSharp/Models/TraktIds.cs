@@ -55,6 +55,9 @@ public sealed class TraktSeasonIds : TraktObject {
 	/// <summary>TMDB ID.</summary>
 	public long? Tmdb { get; set; }
 
+	/// <summary>Plex IDs.</summary>
+	public TraktPlexIds? Plex { get; set; }
+
 }
 
 /// <summary>Identifiers for an episode.</summary>
@@ -111,7 +114,7 @@ public sealed class TraktUserIds : TraktObject {
 
 }
 
-/// <summary>Identifiers for a list, smart list, studio or other object identified by Trakt ID and slug.</summary>
+/// <summary>Identifiers for a list, smart list, studio, network or other object identified by Trakt ID and slug.</summary>
 public sealed class TraktListIds : TraktObject {
 
 	/// <summary>Trakt ID.</summary>
@@ -120,7 +123,7 @@ public sealed class TraktListIds : TraktObject {
 	/// <summary>Trakt slug.</summary>
 	public string? Slug { get; set; }
 
-	/// <summary>TMDB ID, where the object has one (studios).</summary>
+	/// <summary>TMDB ID, where the object has one (studios and networks).</summary>
 	public long? Tmdb { get; set; }
 
 }

@@ -17,6 +17,9 @@ public sealed class TraktPerson : TraktObject {
 	/// <summary>A biography.</summary>
 	public string? Biography { get; set; }
 
+	/// <summary>A short summary of the biography, a sentence or two long.</summary>
+	public string? Summary { get; set; }
+
 	/// <summary>Date of birth.</summary>
 	public DateTimeOffset? Birthday { get; set; }
 

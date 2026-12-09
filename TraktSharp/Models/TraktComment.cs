@@ -58,6 +58,12 @@ public sealed class TraktCommentGif : TraktObject {
 	/// <summary>The GIF slug.</summary>
 	public string? Slug { get; set; }
 
+	/// <summary>Width in pixels, or 0 when unknown.</summary>
+	public int? Width { get; set; }
+
+	/// <summary>Height in pixels, or 0 when unknown.</summary>
+	public int? Height { get; set; }
+
 }
 
 /// <summary>A comment author's stats for the commented item.</summary>
