@@ -7,6 +7,20 @@ updates:
     groups:
       dotnet:
         patterns: ["*"]
+    ignore:
+      # The library targets .NET 10 (LTS). Taking .NET 11 (STS) packages would
+      # force them onto every app that references TraktSharp, so the runtime
+      # dependencies stay on the 10.0.x line and only take patch updates.
+      - dependency-name: "System.Text.Json"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Bcl.AsyncInterfaces"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "Microsoft.Extensions.*"
+        update-types: ["version-update:semver-major"]
+      # FluentAssertions 8 and later need a paid licence for commercial use.
+      # Version 7 stays MIT, so contributors can run the tests under any terms.
+      - dependency-name: "FluentAssertions"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
