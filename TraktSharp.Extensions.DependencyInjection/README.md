@@ -1,4 +1,4 @@
-# TraktSharp.Extensions.DependencyInjection
+# TraktSharp.NetStandard2.Extensions.DependencyInjection
 
 Registers [TraktSharp](https://github.com/wwarby/TraktSharp)'s `TraktClient` with `Microsoft.Extensions.DependencyInjection`. Clients get pooled connections from `IHttpClientFactory`.
 

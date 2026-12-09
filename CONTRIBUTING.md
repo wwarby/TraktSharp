@@ -36,4 +36,4 @@ Trakt publishes its API definitions at [github.com/trakt/trakt-api](https://gith
 
 ## Releasing
 
-Maintainers: update the version in the two `.csproj` files and `CHANGELOG.md`, then publish a GitHub release with a tag such as `v1.0.1`. The release workflow builds, tests and pushes both packages to NuGet. It needs a `NUGET_API_KEY` repository secret.
+Maintainers: update the version in the two `.csproj` files and `CHANGELOG.md`, then publish a GitHub release with a tag such as `v1.0.1`. The release workflow builds, tests and pushes both packages to NuGet. It uses NuGet trusted publishing (a policy on the nuget.org account that owns the packages, for this repository and `release.yml`), so no API key is stored in the repository.

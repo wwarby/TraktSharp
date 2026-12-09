@@ -1,9 +1,9 @@
 # Using TraktSharp with dependency injection
 
-The `TraktSharp.Extensions.DependencyInjection` package registers `TraktClient` with `Microsoft.Extensions.DependencyInjection`, for ASP.NET Core, worker services, MAUI and other apps that use the .NET generic host.
+The `TraktSharp.NetStandard2.Extensions.DependencyInjection` package registers `TraktClient` with `Microsoft.Extensions.DependencyInjection`, for ASP.NET Core, worker services, MAUI and other apps that use the .NET generic host.
 
 ```
-dotnet add package TraktSharp.Extensions.DependencyInjection
+dotnet add package TraktSharp.NetStandard2.Extensions.DependencyInjection
 ```
 
 ## Registering
