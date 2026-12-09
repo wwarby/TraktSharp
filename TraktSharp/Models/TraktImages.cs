@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json.Serialization;
 
 namespace TraktSharp.Models;
 
@@ -40,15 +41,19 @@ public sealed class TraktImages : TraktObject {
 	public IReadOnlyList<string>? Posters { get; set; }
 
 	/// <summary>The first poster as an absolute URI, or <c>null</c>.</summary>
+	[JsonIgnore]
 	public Uri? FirstPoster => ToUri(Poster?.FirstOrDefault());
 
 	/// <summary>The first fanart image as an absolute URI, or <c>null</c>.</summary>
+	[JsonIgnore]
 	public Uri? FirstFanart => ToUri(Fanart?.FirstOrDefault());
 
 	/// <summary>The first headshot as an absolute URI, or <c>null</c>.</summary>
+	[JsonIgnore]
 	public Uri? FirstHeadshot => ToUri(Headshot?.FirstOrDefault());
 
 	/// <summary>The first screenshot as an absolute URI, or <c>null</c>.</summary>
+	[JsonIgnore]
 	public Uri? FirstScreenshot => ToUri(Screenshot?.FirstOrDefault());
 
 	/// <summary>Turns an image URL from the API (which has no scheme) into an absolute <c>https</c> URI.</summary>

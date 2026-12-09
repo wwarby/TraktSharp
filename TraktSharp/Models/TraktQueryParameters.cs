@@ -47,9 +47,6 @@ public class TraktMediaFilters : TraktQueryParameters {
 	/// <summary>A TMDB rating range from 0 to 10.</summary>
 	public string? TmdbRatings { get; set; }
 
-	/// <summary>A TMDB vote count range.</summary>
-	public string? TmdbVotes { get; set; }
-
 	/// <summary>An IMDb rating range from 0 to 10.</summary>
 	public string? ImdbRatings { get; set; }
 
@@ -127,7 +124,6 @@ public class TraktMediaFilters : TraktQueryParameters {
 		.Param("ratings", Ratings)
 		.Param("votes", Votes)
 		.Param("tmdb_ratings", TmdbRatings)
-		.Param("tmdb_votes", TmdbVotes)
 		.Param("imdb_ratings", ImdbRatings)
 		.Param("imdb_votes", ImdbVotes)
 		.Param("rt_meters", RtMeters)

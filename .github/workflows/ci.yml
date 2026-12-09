@@ -25,7 +25,15 @@ jobs:
         run: dotnet build TraktSharp.slnx --configuration Release --no-restore
 
       - name: Test
-        run: dotnet test TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-build
+        run: dotnet test TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-build --collect:"XPlat Code Coverage" --results-directory coverage
+
+      - name: Coverage summary
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, xml.etree.ElementTree as ET
+          root = ET.parse(glob.glob('coverage/*/coverage.cobertura.xml')[0]).getroot()
+          print(f"**Coverage:** {float(root.get('line-rate')):.1%} of lines, {float(root.get('branch-rate')):.1%} of branches")
+          PY
 
       - name: Pack
         run: dotnet pack TraktSharp/TraktSharp.csproj --configuration Release --no-build --output artifacts
