@@ -11,6 +11,9 @@ A rewrite for the current Trakt API. See "Upgrading from 0.x" in the README.
 - Paging metadata and `TraktPaging` helpers.
 - Cancellation on every call, nullable annotations and a .NET 10 target.
 - A cross-platform console sample.
+- `TraktSharp.Extensions.DependencyInjection`: `AddTraktClient` and `ITraktClientFactory` for apps that use `IHttpClientFactory`.
+- Guides for sign-in, syncing, scrobbling, errors and rate limits, images, dependency injection and migrating from 0.x.
+- About 1,000 tests, including checks of every route, query parameter and model field against Trakt's official API definitions, and a read-only live smoke test.
 
 ### Changed
 - System.Text.Json replaces Newtonsoft.Json.

@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check the tag matches the package version
+        run: |
+          version=$(grep -oPm1 '(?<=<Version>)[^<]+' TraktSharp/TraktSharp.csproj)
+          [ "${GITHUB_REF_NAME#v}" = "$version" ] || { echo "Tag $GITHUB_REF_NAME does not match version $version"; exit 1; }
+
+      - name: Build and test
+        run: |
+          dotnet restore TraktSharp.slnx
+          dotnet build TraktSharp.slnx --configuration Release --no-restore
+          dotnet test TraktSharp.Tests/TraktSharp.Tests.csproj --configuration Release --no-build
+
+      - name: Pack
+        run: |
+          dotnet pack TraktSharp/TraktSharp.csproj --configuration Release --no-build --output artifacts
+          dotnet pack TraktSharp.Extensions.DependencyInjection/TraktSharp.Extensions.DependencyInjection.csproj --configuration Release --no-build --output artifacts
+
+      - name: Push to NuGet
+        run: dotnet nuget push "artifacts/*.nupkg" --api-key "${{ secrets.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

@@ -1,0 +1,16 @@
+name: Missing or changed endpoint
+description: Trakt added or changed something TraktSharp doesn't support yet
+labels: [api-change]
+body:
+  - type: input
+    id: route
+    attributes:
+      label: Route
+      placeholder: "GET /movies/:id/something"
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: A link to the Trakt docs or the trakt-api contract, and what you need from it.
