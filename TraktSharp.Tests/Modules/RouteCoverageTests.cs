@@ -51,6 +51,63 @@ public sealed class RouteCoverageTests {
 	}
 
 	[TestMethod]
+	[DynamicData(nameof(ModuleMethods))]
+	public async Task QueryParametersAreTraktParameters(string module, string method, string signature) {
+		var handler = new FakeTraktHandler();
+		using var client = TestClient.Create(handler, o => o.MaxRetries = 0, TestClient.Token());
+		var moduleInstance = typeof(TraktClient).GetProperty(module)!.GetValue(client)!;
+		var info = moduleInstance.GetType().GetMethods().Single(m => m.Name == method && m.ToString() == signature);
+		handler.RespondJson(IsListResult(info.ReturnType) ? "[]" : "{}");
+
+		// Fill in every optional argument too, so every query parameter the method can send is sent.
+		var task = (Task) info.Invoke(moduleInstance, info.GetParameters().Select(p => RichValue(p, method)).ToArray())!;
+		try {
+			await task;
+		} catch (ArgumentException) {
+			// Some combinations are rejected on purpose (for example an item ID with no type); the plain test covers those methods.
+			return;
+		}
+
+		var keys = handler.LastRequest.Uri.Query.TrimStart('?').Split('&', StringSplitOptions.RemoveEmptyEntries).Select(p => Uri.UnescapeDataString(p.Split('=')[0]));
+		keys.Where(k => !QueryFields.Contains(k)).Should().BeEmpty($"{module}.{method} should only send query parameters from Trakt's API contracts");
+	}
+
+	private static readonly HashSet<string> QueryFields = File.ReadAllLines(Path.Combine(AppContext.BaseDirectory, "Contracts", "fields.txt"))
+		.Where(l => l.Length > 0 && !l.StartsWith('#'))
+		.ToHashSet(StringComparer.Ordinal);
+
+	private static object? RichValue(ParameterInfo parameter, string method) {
+		if (!parameter.HasDefaultValue) {
+			return SampleValue(parameter);
+		}
+
+		var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
+		return type switch {
+			_ when parameter.Name is "id" or "itemId" && method.Contains("History", StringComparison.Ordinal) => null,
+			_ when type == typeof(string) => parameter.Name is "sortBy" ? "rank" : "x",
+			_ when type == typeof(int) => 2,
+			_ when type == typeof(long) => 2L,
+			_ when type == typeof(bool) => true,
+			_ when type == typeof(DateTimeOffset) => new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero),
+			_ when type == typeof(System.Threading.CancellationToken) => default(System.Threading.CancellationToken),
+			_ when type.IsEnum => FirstValue(type),
+			_ when type == typeof(IEnumerable<int>) => new[] { 8, 9 },
+			_ when typeof(TraktQueryParameters).IsAssignableFrom(type) => Populated(type),
+			_ => parameter.DefaultValue is DBNull ? null : parameter.DefaultValue
+		};
+	}
+
+	private static object Populated(Type type) {
+		var instance = Activator.CreateInstance(type)!;
+		foreach (var property in type.GetProperties().Where(p => p.CanWrite)) {
+			var t = Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType;
+			property.SetValue(instance, t == typeof(string) ? "x" : t == typeof(bool) ? true : t == typeof(int) ? 1 : t == typeof(IEnumerable<string>) ? new[] { "x" } : t.IsEnum ? FirstValue(t) : null);
+		}
+
+		return instance;
+	}
+
+	[TestMethod]
 	public void EveryModuleIsExercised() => ModuleMethods().Count().Should().BeGreaterThan(250);
 
 	// Route parameters (":id") match any segment. Trailing route parameters may be left out, as Trakt allows.
